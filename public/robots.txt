@@ -1,0 +1,15 @@
+# MetroMap Studio — Crawl directives
+User-agent: *
+
+# Public content
+Allow: /shared/
+Allow: /public/maps/new
+
+# Private / application routes
+Disallow: /admin/
+Disallow: /api/
+Disallow: /*/api/
+Disallow: /*/auth/
+Disallow: /health
+Disallow: /org-canvas/
+

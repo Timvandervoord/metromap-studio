@@ -1,0 +1,43 @@
+  <!-- ============================================================
+       ZOOM CONTROLS (bottom left)
+       ============================================================ -->
+  <div class="zoom-controls">
+    <button class="zoom-btn" id="zoomOutButton"
+      onclick="ui.metroMapZoomOut()"
+      title="Zoom uit"
+      data-bs-toggle="tooltip" data-bs-placement="top"
+      data-i18n-key="i18n_tooltip_zoomUit"
+      data-bs-custom-class="custom-tooltip"
+      data-bs-title="Uitzoomen">
+      <i class="bi bi-dash"></i>
+    </button>
+
+    <span class="zoom-display" id="zoomDisplay"
+      onclick="ui.resetZoom()"
+      title="Klik om te resetten naar 100%"
+      data-bs-toggle="tooltip" data-bs-placement="top"
+      data-bs-custom-class="custom-tooltip"
+      data-bs-title="100%">100%</span>
+
+    <button class="zoom-btn" id="zoomInButton"
+      onclick="ui.metroMapZoomIn()"
+      title="Zoom in"
+      data-bs-toggle="tooltip" data-bs-placement="top"
+      data-i18n-key="i18n_tooltip_zoomIn"
+      data-bs-custom-class="custom-tooltip"
+      data-bs-title="Inzoomen">
+      <i class="bi bi-plus"></i>
+    </button>
+
+    <div class="vr mx-1 opacity-25"></div>
+
+    <button class="zoom-btn" id="gridButton"
+      onclick="toolbar.gridToggle(window.metromapApp)"
+      title="Grid aan/uit"
+      data-bs-toggle="tooltip" data-bs-placement="top"
+      data-bs-custom-class="custom-tooltip"
+      data-i18n-key="i18n_tooltip_gridToggle"
+      data-bs-title="Grid weergave aan/uit">
+      <i class="bi bi-grid-fill"></i>
+    </button>
+  </div>

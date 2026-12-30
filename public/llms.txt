@@ -1,0 +1,32 @@
+# MetroMap Studio
+
+> MetroMap Studio is a free, browser-based tool for designing metro-style route maps. Users draw metro lines, place stations, and export high-quality SVG or PNG maps. No account required to start creating.
+
+## What it does
+
+MetroMap Studio is an interactive visual editor for creating metro/subway-style diagrams. Common use cases include:
+- Public transit route maps
+- Learning path visualizations
+- Process flow diagrams
+- Onboarding journey maps
+- Project roadmaps in metro style
+
+## Key features
+
+- Drag-and-drop metro line drawing with customizable colors
+- Multiple station types (normal, start, end, transfer)
+- Station metadata (name, description, date, link)
+- Canvas sizes from 1440x960 to 2560x1920
+- SVG and PNG export
+- Share maps via public links
+- Multi-language support (English, Dutch, German, French, Spanish)
+- No account needed to create maps; account required to save
+
+## Public URLs
+
+- Homepage / Editor: /
+- Shared maps: /shared/{code}
+
+## Contact
+
+- Original project: https://metromap.studio

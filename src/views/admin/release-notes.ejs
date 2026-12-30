@@ -1,0 +1,79 @@
+<%- include('../partials/admin-header') %>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h2><i class="bi bi-megaphone me-2"></i>Release Notes</h2>
+  <a href="/admin/release-notes/new" class="btn btn-primary">
+    <i class="bi bi-plus-lg me-1"></i>New Release Note
+  </a>
+</div>
+
+<div class="table-responsive">
+  <table class="table table-hover align-middle">
+    <thead class="table-light">
+      <tr>
+        <th>Version</th>
+        <th>Date</th>
+        <th class="text-center">Items</th>
+        <th>Created</th>
+        <th class="text-end">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% if (releaseNotes.length === 0) { %>
+        <tr>
+          <td colspan="5" class="text-center text-muted py-4">No release notes yet.</td>
+        </tr>
+      <% } %>
+      <% releaseNotes.forEach(function(note) { %>
+        <% const items = JSON.parse(note.items || '[]'); %>
+        <tr id="note-<%= note.id %>">
+          <td><strong>v<%= note.version %></strong></td>
+          <td>
+            <%= new Date(note.date).toLocaleDateString('nl-NL', { day: '2-digit', month: '2-digit', year: 'numeric' }) %>
+          </td>
+          <td class="text-center">
+            <span class="badge bg-secondary"><%= items.length %></span>
+          </td>
+          <td class="text-muted small">
+            <%= new Date(note.createdAt).toLocaleDateString('nl-NL', { day: '2-digit', month: '2-digit', year: 'numeric' }) %>
+          </td>
+          <td class="text-end">
+            <a href="/admin/release-notes/<%= note.id %>/edit" class="btn btn-outline-primary btn-sm">
+              <i class="bi bi-pencil"></i>
+            </a>
+            <button class="btn btn-outline-danger btn-sm btn-delete-note" data-id="<%= note.id %>" data-version="<%= note.version %>">
+              <i class="bi bi-trash"></i>
+            </button>
+          </td>
+        </tr>
+      <% }); %>
+    </tbody>
+  </table>
+</div>
+
+<script nonce="<%= cspNonce %>">
+  const csrfToken = '<%= csrfToken %>';
+
+  document.addEventListener('click', async (e) => {
+    const btn = e.target.closest('.btn-delete-note');
+    if (!btn) return;
+
+    const id = btn.dataset.id;
+    const version = btn.dataset.version;
+    if (!confirm('Delete release note v' + version + '?')) return;
+
+    const res = await fetch('/admin/api/release-notes/' + id, {
+      method: 'DELETE',
+      headers: { 'x-csrf-token': csrfToken },
+    });
+
+    if (res.ok) {
+      const row = document.getElementById('note-' + id);
+      if (row) row.remove();
+    } else {
+      alert('Failed to delete release note');
+    }
+  });
+</script>
+
+<%- include('../partials/footer') %>

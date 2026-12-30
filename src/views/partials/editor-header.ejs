@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="app-version" content="1.0.5">
+  <base href="/">
+  <title><%= title %> — <%= locals.organization ? locals.organization.name : 'MetroMap Studio' %></title>
+
+  <% if (locals.seo) { %>
+  <!-- SEO meta tags (shared maps) -->
+  <meta name="description" content="<%= seo.description %>">
+  <link rel="canonical" href="<%= seo.url %>">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="<%= title %> — <%= locals.organization ? locals.organization.name : 'MetroMap Studio' %>">
+  <meta property="og:description" content="<%= seo.description %>">
+  <meta property="og:url" content="<%= seo.url %>">
+  <meta property="og:site_name" content="MetroMap Studio">
+  <% if (seo.image) { %>
+  <meta property="og:image" content="<%= seo.image %>">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="400">
+  <meta property="og:image:height" content="300">
+  <% } %>
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="<%= seo.image ? 'summary_large_image' : 'summary' %>">
+  <meta name="twitter:title" content="<%= title %> — MetroMap Studio">
+  <meta name="twitter:description" content="<%= seo.description %>">
+  <% if (seo.image) { %>
+  <meta name="twitter:image" content="<%= seo.image %>">
+  <% } %>
+  <% } else { %>
+  <!-- Non-public pages: prevent indexing -->
+  <meta name="robots" content="noindex, nofollow">
+  <% } %>
+
+  <!-- Bootstrap & Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet"
+    integrity="sha384-LN+7fdVzj6u52u30Kp6M/trliBMCMKTyK833zpbD+pXdCLuTusPj697FH4R/5mcr" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
+    integrity="sha384-tViUnnbYAV00FLIhhi3v/dWt3Jxw4gZQcNoSCxCIFNJVCx7/D55/wXsrNIRANwdD" crossorigin="anonymous">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/toastify-js@1.12.0/src/toastify.css" rel="stylesheet"
+    integrity="sha384-TO4IUm4upNqQuSHA3xAk5ixibmqyKUAvTD3UIJdx9KctftYoctvBVGeH6nzXTOO2" crossorigin="anonymous">
+
+  <!-- Coloris color picker -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/mdbassit/Coloris@0.25.0/dist/coloris.min.css">
+
+  <!-- Legacy + editor CSS -->
+  <link rel="stylesheet" href="/frontend/sources/metromapdesigner.css?v=1.2.33">
+  <link rel="stylesheet" href="/frontend/sources/bootstrap.min.css?v=1.2.33">
+  <link rel="stylesheet" href="/css/editor.css?v=1.2.33">
+
+  <!-- External JS libraries (loaded before body for legacy compatibility) -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"
+    integrity="sha384-ndDqU0Gzau9qJ1lfW4pNLlhNTkCfHzAVBReH9diLvGRem5+R9g2FzA8ZGN954O5Q" crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.2.6/purify.min.js"
+    integrity="sha384-JEyTNhjM6R1ElGoJns4U2Ln4ofPcqzSsynQkmEc/KGy6336qAZl70tDLufbkla+3" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/i18next@25.3.2/dist/umd/i18next.min.js"
+    integrity="sha384-KS+5nWnT1T9IT3MwScLVU1lgg2h/zDastwehBf9m90mIqNc8ushfn0fzdlh27RTW" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/toastify-js@1.12.0/src/toastify.js"
+    integrity="sha384-VwoO4KYHycI5E2Vzjf4m+IY3C8JKnLhRzzVeR7n4Qdx+Qkq0YUC3aiJ6vY0XVlVT" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/gh/mdbassit/Coloris@0.25.0/dist/coloris.min.js" defer></script>
+  <% if (turnstileSiteKey) { %>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+  <% } %>
+</head>
+<body>

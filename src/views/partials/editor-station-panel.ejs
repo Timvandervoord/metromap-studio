@@ -1,0 +1,96 @@
+  <!-- ============================================================
+       CONTEXT PANEL (right side — station properties)
+       ============================================================ -->
+  <aside class="context-panel stationEditorHidden" id="stationEditor">
+    <div class="context-panel-header">
+      <span class="panel-label i18n_station_editor_title">Station</span>
+      <button class="btn btn-sm btn-link text-muted p-0" onclick="window.metromapApp.map.unSelectStation()" aria-label="Sluiten" data-i18n-label="i18n_label_close">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+
+    <!-- Name -->
+    <div class="context-field">
+      <label class="context-label" id="i18n_station_editor_name" for="stationEditorName"></label>
+      <input type="text" class="form-control form-control-sm" id="stationEditorName"
+        oninput="stationEditor.changeStationName(this)">
+    </div>
+
+    <!-- Name formatting -->
+    <div class="station-format-row" id="stationNameFormatRow"></div>
+
+    <!-- Type + Shape row -->
+    <div class="context-row">
+      <div class="context-field flex-fill">
+        <label class="context-label" id="i18n_station_editor_type" for="editStationType"></label>
+        <!-- Options are populated from the map's station legend by
+             stationEditor.refreshStationTypeOptions() -->
+        <select id="editStationType" onchange="stationEditor.changeStationType(this)" class="form-select form-select-sm">
+        </select>
+      </div>
+      <div class="context-field flex-fill">
+        <label class="context-label" id="i18n_station_editor_shape" for="editStationShapeType"></label>
+        <select id="editStationShapeType" class="form-select form-select-sm"
+          onchange="stationEditor.changeStationShape(this)">
+          <option value="normal" id="i18n_stationseditor_stationsShape_normal"></option>
+          <option value="connection" id="i18n_stationseditor_stationsShape_connection"></option>
+          <option value="start" id="i18n_stationseditor_stationsShape_start"></option>
+          <option value="end" id="i18n_stationseditor_stationsShape_end"></option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Orientation + Size row -->
+    <div class="context-row">
+      <div class="context-field flex-fill">
+        <label class="context-label" id="i18n_station_editor_rotate_text" for="stationEditorOrientation"></label>
+        <select id="stationEditorOrientation" onchange="ui.changeStationOrientation(this)" class="form-select form-select-sm">
+          <option value="270" id="i18n_stationseditor_tekstOrientatie_boven"></option>
+          <option value="0" id="i18n_stationseditor_tekstOrientatie_links"></option>
+          <option value="315" id="i18n_stationseditor_tekstOrientatie_linksboven"></option>
+          <option value="45" id="i18n_stationseditor_tekstOrientatie_linksonder"></option>
+          <option value="180" id="i18n_stationseditor_tekstOrientatie_rechts"></option>
+          <option value="135" id="i18n_stationseditor_tekstOrientatie_rechtsonder"></option>
+          <option value="225" id="i18n_stationseditor_tekstOrientatie_rechtsboven"></option>
+          <option value="90" id="i18n_stationseditor_tekstOrientatie_beneden"></option>
+        </select>
+      </div>
+      <div class="context-field flex-fill">
+        <label class="context-label" id="i18n_station_editor_width" for="editStationSize"></label>
+        <select id="editStationSize" disabled
+          onchange="stationEditor.changeStationSize(this)" class="form-select form-select-sm">
+          <option value="2" id="i18n_station_size_2_lines"></option>
+          <option value="3" id="i18n_station_size_3_lines"></option>
+          <option value="4" id="i18n_station_size_4_lines"></option>
+          <option value="5" id="i18n_station_size_5_lines"></option>
+          <option value="6" id="i18n_station_size_6_lines"></option>
+          <option value="7" id="i18n_station_size_7_lines"></option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Date -->
+    <div class="context-field">
+      <label class="context-label" id="i18n_station_editor_date" for="stationEditorDate"></label>
+      <input type="text" id="stationEditorDate" class="form-control form-control-sm"
+        oninput="stationEditor.changeStationDate(this)">
+    </div>
+
+    <!-- Date formatting -->
+    <div class="station-format-row" id="stationDateFormatRow"></div>
+
+    <!-- Description -->
+    <div class="context-field">
+      <label class="context-label" id="i18n_station_editor_description" for="stationEditorBeschrijving"></label>
+      <textarea id="stationEditorBeschrijving" class="form-control form-control-sm"
+        oninput="stationEditor.changeStationDescription(this)"
+        rows="2"></textarea>
+    </div>
+
+    <!-- Link -->
+    <div class="context-field">
+      <label class="context-label" id="i18n_station_editor_link" for="stationEditorLink"></label>
+      <input type="text" id="stationEditorLink" class="form-control form-control-sm"
+        oninput="stationEditor.changeStationLink(this)">
+    </div>
+  </aside>

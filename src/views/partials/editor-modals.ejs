@@ -1,0 +1,491 @@
+  <%# Read-only shared view is pure viewing: no welcome/dashboard/save/legend
+      modals — only the intro video modal (reachable from the hamburger menu)
+      and none of the login/share/delete flows below. %>
+  <% if (!locals.readOnly) { %>
+  <!-- ============================================================
+       WELCOME MODAL
+       ============================================================ -->
+  <div class="modal fade" id="welcomeModal" tabindex="-1" aria-labelledby="welcomeModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content welcome-container border-0">
+        <div class="modal-body p-4">
+
+          <!-- Header: Logo + Update Panel -->
+          <div class="mb-4">
+            <div class="brand-logo mb-3">
+              <i class="bi bi-diagram-3-fill brand-icon"></i>
+              <span>MetroMap Studio</span>
+            </div>
+
+            <div class="update-panel" id="welcome-update-panel" style="display: none;">
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="badge bg-primary rounded-pill" style="font-size: 0.7rem;" id="welcome-version-badge"></span>
+                <span class="text-muted fw-medium" style="font-size: 0.8rem;" id="welcome-date"></span>
+              </div>
+              <ul class="mb-0 text-dark ps-3" id="welcome-items-list" style="line-height: 1.5;"></ul>
+            </div>
+          </div>
+
+          <div class="row">
+            <!-- Left column: Recent maps -->
+            <div class="col-md-7 pe-md-4 mb-4 mb-md-0">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h6 text-muted text-uppercase mb-0 i18n_welcome_recent_maps">Mijn recente kaarten</h2>
+                <a href="#" class="text-decoration-none small i18n_welcome_view_all" id="welcome-view-all" style="display: none;">Alles bekijken</a>
+              </div>
+
+              <!-- Loading spinner -->
+              <div id="welcome-loading" class="text-center py-4">
+                <div class="spinner-border spinner-border-sm text-primary"></div>
+              </div>
+
+              <!-- Recent maps grid -->
+              <div class="recent-grid" id="welcome-recent-grid" style="display: none;"></div>
+
+              <!-- Empty state (logged out) -->
+              <div id="welcome-empty-state" style="display: none;">
+                <div class="p-3 bg-light rounded-3 text-center border">
+                  <i class="bi bi-map text-muted fs-3 mb-2 d-block opacity-50"></i>
+                  <p class="mb-0 text-muted small i18n_welcome_not_logged_in">Je bent niet ingelogd. Je kaart wordt niet bewaard: log in om op te slaan, of exporteer haar voordat je de pagina sluit.</p>
+                </div>
+              </div>
+
+              <!-- Empty state (logged in, no maps) -->
+              <div id="welcome-no-maps" style="display: none;">
+                <div class="p-3 bg-light rounded-3 text-center border">
+                  <i class="bi bi-train-front-fill text-muted fs-3 mb-2 d-block opacity-50"></i>
+                  <p class="mb-0 text-muted small i18n_welcome_no_maps">Je hebt nog geen kaarten. Maak je eerste kaart!</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right column: Actions -->
+            <div class="col-md-5 ps-md-4">
+              <div class="d-flex flex-column gap-2">
+                <!-- Primary: New map -->
+                <button class="action-btn btn-primary-action" id="welcome-new-map">
+                  <i class="bi bi-plus-lg"></i>
+                  <div>
+                    <div class="fw-semibold i18n_welcome_new_map" style="font-size: 0.95rem;">Nieuwe metrokaart</div>
+                    <div class="opacity-75 fw-normal" style="font-size: 0.8rem;">
+                      <span class="i18n_welcome_new_map_desc">Begin met een leeg canvas</span>
+                    </div>
+                  </div>
+                </button>
+
+                <!-- Secondary: Upload SVG or JSON -->
+                <button class="action-btn btn-secondary-action" id="welcome-upload-svg">
+                  <i class="bi bi-upload text-muted"></i>
+                  <div>
+                    <div class="fw-semibold i18n_welcome_upload" style="font-size: 0.95rem;">Kaart uploaden</div>
+                    <div class="text-muted fw-normal" style="font-size: 0.8rem;">
+                      <span class="i18n_welcome_upload_desc">Importeer een SVG- of JSON-bestand</span>
+                    </div>
+                  </div>
+                </button>
+
+                <!-- Secondary: intro video -->
+                <button class="action-btn btn-secondary-action" id="welcome-intro-video">
+                  <i class="bi bi-play-circle text-muted"></i>
+                  <div>
+                    <div class="fw-semibold i18n_welcome_intro" style="font-size: 0.95rem;">Bekijk de introductie</div>
+                    <div class="text-muted fw-normal" style="font-size: 0.8rem;">
+                      <span class="i18n_welcome_intro_desc">Korte rondleiding van 36 seconden</span>
+                    </div>
+                  </div>
+                </button>
+
+                <hr class="my-2">
+
+                <!-- Logged-in state -->
+                <div id="welcome-auth-logged-in" style="display: none;">
+                  <button class="action-btn btn-secondary-action border-0 bg-transparent px-2 py-1" id="welcome-my-maps">
+                    <i class="bi bi-folder2-open text-primary"></i>
+                    <div class="fw-semibold text-primary i18n_nav_my_maps" style="font-size: 0.95rem;">Mijn kaarten</div>
+                  </button>
+                  <div class="d-flex align-items-center gap-2 mt-3 px-2">
+                    <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center"
+                      style="width: 28px; height: 28px; font-size: 12px;" id="welcome-avatar"></div>
+                    <div class="text-muted" style="font-size: 0.85rem;">Ingelogd als <span class="fw-medium text-dark" id="welcome-user-email"></span></div>
+                  </div>
+                </div>
+
+                <!-- Logged-out state -->
+                <div id="welcome-auth-logged-out" style="display: none;">
+                  <div class="auth-section p-3">
+                    <h3 class="fw-semibold mb-1" style="font-size: 0.9rem;">
+                      <span class="i18n_welcome_save_cta">Sla je werk veilig op</span>
+                    </h3>
+                    <p class="text-muted mb-3" style="font-size: 0.8rem;">
+                      <span class="i18n_welcome_save_cta_desc">Log in of maak account om kaarten in de cloud te bewaren.</span>
+                    </p>
+                    <button class="btn btn-dark btn-sm w-100 fw-medium rounded-3 py-2" id="welcome-login-btn">
+                      <span class="i18n_login_title">Inloggen of registreren</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quiet footer note: makes the feedback option discoverable
+               without competing with the primary actions above. -->
+          <% if (locals.feedbackEnabled) { %>
+          <div class="welcome-feedback">
+            <button type="button" class="welcome-feedback-link" id="welcome-feedback">
+              <i class="bi bi-chat-dots"></i>
+              <span class="i18n_welcome_feedback">Een idee of werkt er iets niet? Laat het ons weten</span>
+            </button>
+          </div>
+          <% } %>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       DASHBOARD MODAL
+       ============================================================ -->
+  <div class="modal fade" id="dashboardModal" tabindex="-1" aria-labelledby="dashboardModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+      <div class="modal-content">
+        <div class="modal-header bg-dark text-white">
+          <h5 class="modal-title" id="dashboardModalLabel">
+            <i class="bi bi-map-fill me-2"></i><span class="i18n_nav_my_maps">My Maps</span>
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-3">
+          <!-- New map button -->
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <span class="text-muted small" id="dashboard-map-count"></span>
+            <button class="btn btn-sm btn-primary" id="btn-new-map">
+              <i class="bi bi-plus me-1"></i><span class="i18n_dashboard_new_map">New Map</span>
+            </button>
+          </div>
+
+          <!-- Login prompt for anonymous users -->
+          <div id="dashboard-login-prompt" class="alert alert-info d-none">
+            <i class="bi bi-info-circle-fill me-1"></i>
+            <a href="#" id="dashboard-login-link"><span class="i18n_nav_login">Login</span></a> <span id="i18n_dashboard_login_message">to save and manage your maps.</span>
+          </div>
+
+          <!-- Loading spinner -->
+          <div id="dashboard-loading" class="text-center py-4 d-none">
+            <div class="spinner-border text-primary" role="status">
+              <span class="visually-hidden i18n_dashboard_loading">Loading...</span>
+            </div>
+          </div>
+
+          <!-- Empty state -->
+          <div id="dashboard-empty" class="text-center py-4 d-none">
+            <i class="bi bi-train-front-fill fs-2 text-muted mb-2"></i>
+            <p class="text-muted mb-0 i18n_dashboard_no_maps">No maps yet</p>
+          </div>
+
+          <!-- Maps list container (rendered by orchestrator JS) -->
+          <div id="dashboard-maps-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       SAVE MAP MODAL
+       ============================================================ -->
+  <div class="modal fade" id="saveMapModal" tabindex="-1" aria-labelledby="saveMapModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="saveMapModalLabel">
+            <i class="bi bi-floppy-fill me-2"></i><span id="i18n_save_modal_title">Save Map</span>
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label for="save-map-title" class="form-label i18n_save_title_label">Title</label>
+            <input type="text" class="form-control" id="save-map-title"
+              maxlength="200" placeholder="Untitled Map">
+          </div>
+          <div class="mb-3">
+            <label for="save-map-description" class="form-label i18n_save_description_label">Description</label>
+            <textarea class="form-control" id="save-map-description"
+              rows="3" maxlength="1000" placeholder="Optional description..."></textarea>
+          </div>
+          <div id="save-map-error" class="alert alert-danger d-none small"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><span class="i18n_save_cancel">Cancel</span></button>
+          <button type="button" class="btn btn-primary" id="save-map-confirm">
+            <i class="bi bi-floppy-fill me-1"></i><span class="i18n_nav_save">Save</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       STATION LEGEND EDITOR MODAL
+       ============================================================ -->
+  <div class="modal fade" id="stationLegendModal" tabindex="-1" aria-labelledby="stationLegendModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="stationLegendModalLabel">
+            <i class="bi bi-card-list me-2"></i><span class="i18n_legend_modal_title">Legenda bewerken</span>
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label for="legend-edit-title" class="form-label i18n_legend_modal_title_label">Titel</label>
+            <input type="text" class="form-control" id="legend-edit-title" maxlength="40">
+          </div>
+          <label class="form-label i18n_legend_modal_items_label">Stationstypes</label>
+          <div id="legendItemsList" class="d-flex flex-column gap-2 mb-2"></div>
+          <button type="button" class="btn btn-outline-secondary btn-sm" id="legend-add-item"
+            onclick="legendEditor.addLegendRow()">
+            <i class="bi bi-plus-lg me-1"></i><span class="i18n_legend_modal_add">Type toevoegen</span>
+          </button>
+          <p class="text-muted small mt-3 mb-0 i18n_legend_modal_hint">Stations behouden hun type wanneer je een rij verwijdert.</p>
+          <div id="legend-edit-error" class="alert alert-danger d-none small mt-3 mb-0"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><span class="i18n_save_cancel">Cancel</span></button>
+          <button type="button" class="btn btn-primary" id="legend-save-confirm" onclick="legendEditor.saveStationLegend()">
+            <i class="bi bi-check-lg me-1"></i><span class="i18n_nav_save">Save</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       METROLINE LEGEND MODAL — edit name + target group per line
+       Lines can only be added by drawing them, so this list mirrors
+       exactly what is on the canvas: no add or delete controls.
+       ============================================================ -->
+  <div class="modal fade" id="metrolineLegendModal" tabindex="-1" aria-labelledby="metrolineLegendModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="metrolineLegendModalLabel">
+            <i class="bi bi-signpost-split me-2"></i><span class="i18n_metroline_modal_title">Metrolijnen bewerken</span>
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-2 mb-2 d-none d-sm-flex" id="metrolineItemsHeader">
+            <div class="col-auto" style="width: 3rem;"></div>
+            <div class="col"><label class="form-label small text-muted mb-0 i18n_metroline_modal_name_label">Naam</label></div>
+            <div class="col"><label class="form-label small text-muted mb-0 i18n_metroline_modal_targetgroup_label">Doelgroep</label></div>
+          </div>
+          <div id="metrolineItemsList" class="d-flex flex-column gap-2"></div>
+          <p class="text-muted small mt-3 mb-0 i18n_metroline_modal_hint">Nieuwe metrolijnen maak je door ze te tekenen.</p>
+          <div id="metroline-edit-error" class="alert alert-danger d-none small mt-3 mb-0"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><span class="i18n_save_cancel">Cancel</span></button>
+          <button type="button" class="btn btn-primary" id="metroline-save-confirm" onclick="legendEditor.saveMetrolineLegend()">
+            <i class="bi bi-check-lg me-1"></i><span class="i18n_nav_save">Save</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <% } %>
+
+  <!-- ============================================================
+       INTRO VIDEO MODAL — silent 36s welcome animation
+       preload="metadata" keeps the 2 MB file off the wire until the
+       user actually opens this modal; playback and rewinding are
+       handled in toolbar.openIntroVideo().
+       ============================================================ -->
+  <div class="modal fade" id="introVideoModal" tabindex="-1" aria-labelledby="introVideoModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="introVideoModalLabel">
+            <i class="bi bi-play-circle me-2"></i><span class="i18n_intro_modal_title">Introductie</span>
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-0">
+          <video id="introVideoPlayer" class="w-100 d-block bg-dark" style="aspect-ratio: 16 / 9;"
+            src="/handleiding/Welkomstanimatie.mp4" preload="metadata" controls playsinline muted></video>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <% if (!locals.readOnly) { %>
+  <!-- ============================================================
+       SHARE MODAL (legacy standalone interface)
+       ============================================================ -->
+  <div class="modal fade" id="shareMetroMapModal" tabindex="-1" role="dialog"
+    aria-labelledby="i18n_modalShareLabel" aria-hidden="true" data-target=".metro_share_modal">
+    <div class="modal-dialog modal-lg metro_share_modal" role="document">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="i18n_modalShareLabel"></h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Sluiten" data-i18n-label="i18n_label_close"></button>
+        </div>
+        <div class="modal-body" id="modalBody">
+          <p id="i18n_shareModaL_p1"></p>
+          <p id="i18n_shareModaL_p2"></p>
+          <div class="input-group mb-3">
+            <input type="text" class="form-control" id="uniqueLinkInput">
+            <div class="input-group-append">
+              <button class="btn btn-outline-secondary" type="button" onclick="ui.saveUrlClipboard()">
+                <i class="bi bi-clipboard-fill"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Login modal (two-step: email → OTP code) -->
+  <div class="modal fade" id="loginModal" tabindex="-1" aria-labelledby="loginModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="loginModalLabel"><i class="bi bi-box-arrow-in-right me-2"></i><span class="i18n_login_title">Inloggen / Registreren</span></h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <!-- Step 1: Email -->
+          <div id="login-step-email">
+            <p class="text-muted small i18n_login_no_account">Voer je e-mailadres in om in te loggen of een account aan te maken. We sturen een inlogcode naar je e-mail.</p>
+            <div id="login-error" class="alert alert-danger d-none small"></div>
+            <input type="email" class="form-control" id="login-email" placeholder="Email address">
+            <% if (turnstileSiteKey) { %>
+            <div class="cf-turnstile mt-3" id="login-turnstile"
+              data-sitekey="<%= turnstileSiteKey %>" data-theme="light" data-size="flexible"></div>
+            <% } %>
+            <button class="btn btn-primary w-100 mt-3" id="login-submit-email">
+              <i class="bi bi-send-fill me-1"></i><span class="i18n_login_send_code">Send Code</span>
+            </button>
+          </div>
+          <!-- Step 2: OTP Code -->
+          <div id="login-step-code" class="d-none">
+            <p class="text-muted small"><span class="i18n_login_code_sent">Code sent to</span> <strong id="login-sent-email"></strong></p>
+            <div id="login-code-error" class="alert alert-danger d-none small"></div>
+            <input type="text" class="form-control text-center" id="login-code"
+              maxlength="6" inputmode="numeric" autocomplete="one-time-code"
+              placeholder="000000" pattern="[0-9]{6}"
+              style="font-size: 1.5rem; letter-spacing: 8px; font-family: monospace;">
+            <button class="btn btn-primary w-100 mt-3" id="login-submit-code">
+              <i class="bi bi-check-lg me-1"></i><span class="i18n_login_verify">Verify</span>
+            </button>
+            <div class="text-center">
+              <button class="btn btn-link btn-sm mt-2" id="login-back">&larr; <span class="i18n_login_try_another">Try another email</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Feedback modal (only rendered when an admin configured a destination address) -->
+  <% if (locals.feedbackEnabled) { %>
+  <div class="modal fade" id="feedbackModal" tabindex="-1" aria-labelledby="feedbackModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="feedbackModalLabel"><i class="bi bi-chat-dots me-2"></i><span class="i18n_feedback_modal_title">Feedback</span></h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p class="text-muted small i18n_feedback_intro">Bug gevonden, wens of idee? Laat het ons weten.</p>
+          <div id="feedback-error" class="alert alert-danger d-none small"></div>
+          <textarea class="form-control" id="feedback-message" rows="5" maxlength="5000"></textarea>
+          <div id="feedback-email-group" class="mt-3">
+            <label for="feedback-email" class="form-label small i18n_feedback_email_label">E-mailadres (optioneel, voor een reactie)</label>
+            <input type="email" class="form-control" id="feedback-email">
+          </div>
+          <% if (turnstileSiteKey) { %>
+          <div class="cf-turnstile mt-3" id="feedback-turnstile"
+            data-sitekey="<%= turnstileSiteKey %>" data-theme="light" data-size="flexible"></div>
+          <% } %>
+          <button class="btn btn-primary w-100 mt-3" id="feedback-submit">
+            <i class="bi bi-send-fill me-1"></i><span class="i18n_feedback_submit">Versturen</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <% } %>
+
+  <!-- Share link modal -->
+  <div class="modal fade" id="shareModal" tabindex="-1" aria-labelledby="shareModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-body text-center py-4">
+          <i class="bi bi-share-fill text-primary fs-1 mb-3 d-block"></i>
+          <h6 class="fw-bold mb-3 i18n_share_modal_title">Kaart gedeeld!</h6>
+          <div class="input-group">
+            <input type="text" class="form-control form-control-sm" id="share-url-input" readonly>
+            <button class="btn btn-sm btn-primary" type="button" id="share-copy-btn" title="Copy">
+              <i class="bi bi-clipboard"></i>
+            </button>
+          </div>
+          <small class="text-muted mt-2 d-block i18n_share_modal_hint">Iedereen met deze link kan de kaart bekijken.</small>
+        </div>
+        <div class="modal-footer justify-content-center border-0 pt-0">
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">
+            <span class="i18n_share_modal_close">Sluiten</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unsaved changes confirmation modal -->
+  <div class="modal fade" id="unsavedChangesModal" tabindex="-1" aria-labelledby="unsavedChangesModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content">
+        <div class="modal-body text-center py-4">
+          <i class="bi bi-exclamation-triangle-fill text-warning fs-1 mb-3 d-block"></i>
+          <h6 class="fw-bold mb-2 i18n_unsaved_confirm_title">Niet-opgeslagen wijzigingen</h6>
+          <p class="small text-muted mb-0 i18n_unsaved_confirm_text">Je huidige kaart heeft mogelijk niet-opgeslagen wijzigingen. Wil je doorgaan?</p>
+        </div>
+        <div class="modal-footer justify-content-center border-0 pt-0">
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">
+            <span class="i18n_save_cancel">Annuleren</span>
+          </button>
+          <button type="button" class="btn btn-sm btn-warning" id="confirmUnsavedBtn">
+            <i class="bi bi-arrow-right me-1"></i><span class="i18n_unsaved_confirm_btn">Doorgaan</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete confirmation modal -->
+  <div class="modal fade" id="deleteMapModal" tabindex="-1" aria-labelledby="deleteMapModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content">
+        <div class="modal-body text-center py-4">
+          <i class="bi bi-exclamation-triangle-fill text-danger fs-1 mb-3 d-block"></i>
+          <h6 class="fw-bold mb-2 i18n_delete_confirm_title">Kaart verwijderen?</h6>
+          <p class="small text-muted mb-0 i18n_delete_confirm_text">Dit kan niet ongedaan worden gemaakt.</p>
+        </div>
+        <div class="modal-footer justify-content-center border-0 pt-0">
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">
+            <span class="i18n_save_cancel">Annuleren</span>
+          </button>
+          <button type="button" class="btn btn-sm btn-danger" id="confirmDeleteMapBtn">
+            <i class="bi bi-trash-fill me-1"></i><span class="i18n_delete_confirm_btn">Verwijderen</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <% } %>

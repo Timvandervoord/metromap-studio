@@ -1,0 +1,30 @@
+<%- include('../partials/editor-header') %>
+
+  <%- include('../partials/editor-navbar') %>
+
+
+  <!-- ============================================================
+       MAIN CANVAS (scrollable wrapper)
+       ============================================================ -->
+  <div id="canvas-scroll-wrapper">
+    <div id="application">
+      <div id="canvas-container"></div>
+    </div>
+  </div>
+
+  <% if (!locals.readOnly) { %>
+    <%- include('../partials/editor-station-panel') %>
+    <%- include('../partials/editor-tool-dock') %>
+  <% } %>
+  <%- include('../partials/editor-modals') %>
+
+  <% if (!locals.readOnly) { %>
+  <!-- Hidden file inputs for uploads -->
+  <input type="file" id="logoUpload" accept="image/*" style="display: none">
+  <input type="file" id="uploadJSON" accept=".json,application/json" style="display: none">
+  <input type="file" id="uploadMap" accept=".svg,.xml,.json,image/svg+xml,text/xml,application/xml,application/json" style="display: none">
+  <% } %>
+
+  <%- include('../partials/editor-zoom-controls') %>
+
+<%- include('../partials/editor-footer') %>

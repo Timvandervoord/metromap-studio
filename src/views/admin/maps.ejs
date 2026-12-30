@@ -1,0 +1,78 @@
+<%- include('../partials/admin-header') %>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h2><i class="bi bi-map-fill me-2"></i>Maps</h2>
+  <span class="badge bg-secondary fs-6"><%= maps.length %> total</span>
+</div>
+
+<div class="table-responsive">
+  <table class="table table-hover align-middle">
+    <thead class="table-light">
+      <tr>
+        <th>Title</th>
+        <th>Owner</th>
+        <th>Organization</th>
+        <th>Created</th>
+        <th>Updated</th>
+        <th class="text-end">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% maps.forEach(function(map) { %>
+        <tr id="map-<%= map.id %>">
+          <td>
+            <strong><%= map.title %></strong>
+          </td>
+          <td class="text-muted small"><%= map.owner.email %></td>
+          <td>
+            <code><%= map.organization.slug %></code>
+            <span class="text-muted small ms-1"><%= map.organization.name %></span>
+          </td>
+          <td class="text-muted small">
+            <%= new Date(map.createdAt).toLocaleDateString('nl-NL', { day: '2-digit', month: '2-digit', year: 'numeric' }) %>
+          </td>
+          <td class="text-muted small">
+            <%= new Date(map.updatedAt).toLocaleDateString('nl-NL', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) %>
+          </td>
+          <td class="text-end">
+            <a href="/<%= map.organization.slug %>/maps/<%= map.id %>/edit"
+              class="btn btn-outline-primary btn-sm me-1" target="_blank" title="Open in editor">
+              <i class="bi bi-pencil"></i>
+            </a>
+            <button class="btn btn-outline-danger btn-sm btn-delete-map" data-id="<%= map.id %>" data-title="<%= map.title %>">
+              <i class="bi bi-trash"></i>
+            </button>
+          </td>
+        </tr>
+      <% }); %>
+    </tbody>
+  </table>
+</div>
+
+<script nonce="<%= cspNonce %>">
+  const csrfToken = '<%= csrfToken %>';
+
+  document.addEventListener('click', async (e) => {
+    const btn = e.target.closest('.btn-delete-map');
+    if (!btn) return;
+
+    const id = btn.dataset.id;
+    const title = btn.dataset.title;
+    if (!confirm('Delete map "' + title + '"? This cannot be undone.')) return;
+
+    const res = await fetch('/admin/api/maps/' + id, {
+      method: 'DELETE',
+      headers: { 'x-csrf-token': csrfToken },
+    });
+
+    if (res.ok) {
+      const row = document.getElementById('map-' + id);
+      if (row) row.remove();
+    } else {
+      const data = await res.json();
+      alert(data.error || 'Failed to delete map');
+    }
+  });
+</script>
+
+<%- include('../partials/footer') %>

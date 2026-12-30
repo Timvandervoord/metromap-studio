@@ -1,0 +1,103 @@
+// Prisma schema for MetroMap Design Studio
+// SQLite database with JSON storage for map content
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  // Without this, the generator sniffs for a tsconfig.json to pick the import
+  // extension. In the Docker builder the postinstall generate runs before
+  // tsconfig.json is copied, so it emitted ".ts" specifiers that survive tsc
+  // and break `node dist/server.js` with ERR_MODULE_NOT_FOUND. Pin it instead.
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+/// Registered user of MetroMap Design Studio
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  role      String   @default("USER") // "USER" | "ADMIN"
+  lastLogin DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  maps        MapProject[]
+  otpCodes    OtpCode[]
+  memberships OrganizationMember[]
+}
+
+/// A metro map project owned by a user, scoped to an organization
+model MapProject {
+  id          String   @id @default(uuid())
+  title       String   @default("Untitled Map")
+  description String   @default("")
+  isPublic    Boolean  @default(false)
+  content     String   @default("{}") // JSON blob from the frontend engine
+  thumbnail   String?  // Base64 data URL of PNG thumbnail
+  shareCode   String?  @unique
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  ownerId        String
+  owner          User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId, organizationId])
+}
+
+/// One-time password codes for passwordless authentication
+model OtpCode {
+  id        String   @id @default(uuid())
+  code      String
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, used, expiresAt])
+}
+
+/// An organization with its own branding, config, and user accounts
+model Organization {
+  id        String   @id @default(uuid())
+  slug      String   @unique              // URL-safe: "my-school", "my-lab", "public"
+  name      String                         // Display name
+  isDefault Boolean  @default(false)       // Exactly one org is the default
+  config           String   @default("{}")  // JSON: frontend config overrides
+  defaultCanvasSvg String?                  // SVG content for org-specific default canvas
+  createdAt        DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members OrganizationMember[]
+  maps    MapProject[]
+}
+
+/// Global release notes displayed on the welcome screen
+model ReleaseNote {
+  id        String   @id @default(uuid())
+  version   String                         // e.g. "1.3.0"
+  date      DateTime @default(now())
+  items     String   @default("[]")        // JSON: [{type: "new"|"fix"|"improvement", text: "..."}]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// Membership linking a user to an organization
+model OrganizationMember {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, organizationId])
+}

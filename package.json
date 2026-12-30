@@ -1,0 +1,63 @@
+{
+  "name": "metromap-design-studio",
+  "version": "1.2.33",
+  "license": "AGPL-3.0-only",
+  "description": "MetroMap Design Studio — Full-stack SaaS for designing metro-style learning maps",
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "build:server": "tsc -p tsconfig.json",
+    "build:client": "tsc -p tsconfig.client.json",
+    "build:views": "rm -rf dist/views && cp -r src/views dist/views",
+    "build": "npm run build:server && npm run build:client && npm run build:views",
+    "dev": "concurrently \"tsx watch src/server.ts\" \"tsc -p tsconfig.client.json --watch\"",
+    "start": "node dist/server.js",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:push": "prisma db push",
+    "db:seed": "tsx prisma/seed.ts",
+    "test": "node --import tsx --env-file=.env.test --test --test-concurrency=1 tests/unit/**/*.test.ts tests/integration/**/*.test.ts",
+    "test:unit": "node --import tsx --env-file=.env.test --test tests/unit/**/*.test.ts",
+    "test:integration": "node --import tsx --env-file=.env.test --test --test-concurrency=1 tests/integration/**/*.test.ts",
+    "test:db:push": "node --env-file=.env.test node_modules/prisma/build/index.js db push --force-reset",
+    "verify": "bash scripts/verify.sh",
+    "bump": "bash scripts/bump-version.sh",
+    "serve:test": "bash scripts/serve-test.sh",
+    "postinstall": "prisma generate"
+  },
+  "dependencies": {
+    "@prisma/adapter-better-sqlite3": "^7.9.1",
+    "@prisma/client": "^7.9.1",
+    "compression": "^1.8.0",
+    "connect-sqlite3": "^0.9.15",
+    "cookie-parser": "^1.4.7",
+    "csrf-csrf": "^4.0.3",
+    "dotenv": "^18.0.10",
+    "ejs": "^7.0.2",
+    "express": "^5.1.0",
+    "express-rate-limit": "^8.2.1",
+    "express-session": "^1.18.1",
+    "helmet": "^8.0.0",
+    "isomorphic-dompurify": "^3.0.0",
+    "nodemailer": "^10.6.4",
+    "prisma": "^7.9.1",
+    "zod": "^4.4.3"
+  },
+  "overrides": {
+    "tar": "^7.5.8",
+    "node-gyp": "^12.4.0"
+  },
+  "devDependencies": {
+    "@types/compression": "^1.7.5",
+    "@types/connect-sqlite3": "^0.9.4",
+    "@types/cookie-parser": "^1.4.8",
+    "@types/express": "^5.0.0",
+    "@types/express-session": "^1.18.1",
+    "@types/node": "^22.13.0",
+    "concurrently": "^10.0.4",
+    "tsx": "^4.19.2",
+    "typescript": "^7.0.2"
+  }
+}

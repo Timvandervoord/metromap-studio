@@ -1,0 +1,41 @@
+# Behind your own reverse proxy:   docker compose up -d --build
+# With automatic HTTPS (Caddy):    DOMAIN=metromap.example.org docker compose --profile https up -d --build
+# See docs/self-hosting.md.
+
+services:
+  metromap:
+    image: metromapstudio:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: metromap-studio
+    restart: unless-stopped
+    ports:
+      # Local only by default. Set BIND to a private LAN address when the proxy runs on another machine.
+      - "${BIND:-127.0.0.1}:3002:3002"
+    volumes:
+      - metromap-data:/data
+    env_file:
+      - .env.production
+    environment:
+      - NODE_ENV=production
+      - PORT=3002
+
+  caddy:
+    image: caddy:2
+    profiles: ["https"]
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${DOMAIN:-localhost} --to metromap:3002
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy-data:/data
+    depends_on:
+      - metromap
+
+volumes:
+  metromap-data:
+    driver: local
+  caddy-data:
+    driver: local

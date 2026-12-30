@@ -1,0 +1,84 @@
+<%- include('../partials/admin-header') %>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h2><i class="bi bi-people-fill me-2"></i>Users</h2>
+  <span class="badge bg-secondary fs-6"><%= users.length %> total</span>
+</div>
+
+<div class="table-responsive">
+  <table class="table table-hover align-middle">
+    <thead class="table-light">
+      <tr>
+        <th>Email</th>
+        <th>Role</th>
+        <th>Last Login</th>
+        <th class="text-center">Maps</th>
+        <th class="text-center">Orgs</th>
+        <th>Created</th>
+        <th class="text-end">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% users.forEach(function(u) { %>
+        <tr id="user-<%= u.id %>">
+          <td>
+            <i class="bi bi-person me-1 text-muted"></i>
+            <strong><%= u.email %></strong>
+          </td>
+          <td>
+            <% if (u.role === 'ADMIN') { %>
+              <span class="badge bg-danger">ADMIN</span>
+            <% } else { %>
+              <span class="badge bg-secondary">USER</span>
+            <% } %>
+          </td>
+          <td class="text-muted small">
+            <%= u.lastLogin ? new Date(u.lastLogin).toLocaleDateString('nl-NL', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Never' %>
+          </td>
+          <td class="text-center"><%= u._count.maps %></td>
+          <td class="text-center"><%= u._count.memberships %></td>
+          <td class="text-muted small">
+            <%= new Date(u.createdAt).toLocaleDateString('nl-NL', { day: '2-digit', month: '2-digit', year: 'numeric' }) %>
+          </td>
+          <td class="text-end">
+            <% if (u.id !== locals.user.id) { %>
+              <button class="btn btn-outline-danger btn-sm btn-delete-user" data-id="<%= u.id %>" data-email="<%= u.email %>">
+                <i class="bi bi-trash"></i>
+              </button>
+            <% } else { %>
+              <span class="text-muted small">You</span>
+            <% } %>
+          </td>
+        </tr>
+      <% }); %>
+    </tbody>
+  </table>
+</div>
+
+<script nonce="<%= cspNonce %>">
+  const csrfToken = '<%= csrfToken %>';
+
+  document.addEventListener('click', async (e) => {
+    const btn = e.target.closest('.btn-delete-user');
+    if (!btn) return;
+
+    const id = btn.dataset.id;
+    const email = btn.dataset.email;
+    if (!confirm('Delete user "' + email + '"? This will also delete all their maps.')) return;
+
+    const res = await fetch('/admin/api/users/' + id, {
+      method: 'DELETE',
+      headers: { 'x-csrf-token': csrfToken },
+    });
+
+    if (res.ok) {
+      const row = document.getElementById('user-' + id);
+      if (row) row.remove();
+    } else {
+      const data = await res.json();
+      alert(data.error || 'Failed to delete user');
+    }
+  });
+</script>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,737 @@
+<%- include('../partials/admin-header') %>
+
+<%
+  // Parse existing config for form field population
+  const cfgRaw = organization ? (organization.config || '{}')
+    : (locals.formData ? (locals.formData.config || '{}') : '{}');
+  let parsedCfg;
+  try { parsedCfg = JSON.parse(cfgRaw); } catch(e) { parsedCfg = {}; }
+%>
+
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="d-flex align-items-center mb-4">
+      <a href="/admin/organizations" class="btn btn-outline-secondary me-3">
+        <i class="bi bi-arrow-left"></i>
+      </a>
+      <h2 class="mb-0"><%= title %></h2>
+    </div>
+
+    <% if (locals.error) { %>
+      <div class="alert alert-danger">
+        <i class="bi bi-exclamation-triangle me-1"></i><%= error %>
+      </div>
+    <% } %>
+
+    <form method="POST" id="orgForm"
+      action="<%= organization ? '/admin/organizations/' + organization.id : '/admin/organizations' %>">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+      <div class="mb-3">
+        <label for="slug" class="form-label fw-semibold">Slug</label>
+        <% if (organization) { %>
+          <input type="text" class="form-control" id="slug" value="<%= organization.slug %>" disabled>
+          <div class="form-text">Slug cannot be changed after creation.</div>
+        <% } else { %>
+          <input type="text" class="form-control" id="slug" name="slug"
+            value="<%= locals.formData ? locals.formData.slug : '' %>"
+            required minlength="2" maxlength="50"
+            pattern="[a-z0-9][a-z0-9-]*[a-z0-9]"
+            placeholder="e.g. acme">
+          <div class="form-text">Lowercase letters, numbers, and hyphens. Min 2 characters.</div>
+        <% } %>
+      </div>
+
+      <div class="mb-3">
+        <label for="name" class="form-label fw-semibold">Name</label>
+        <input type="text" class="form-control" id="name" name="name"
+          value="<%= organization ? organization.name : (locals.formData ? locals.formData.name : '') %>"
+          required maxlength="200"
+          placeholder="e.g. ACME">
+      </div>
+
+      <!-- Configuration -->
+      <h5 class="mt-4 mb-3">Configuration</h5>
+
+      <div class="accordion mb-4" id="configAccordion">
+
+        <!-- Metro Line Colors -->
+        <div class="accordion-item">
+          <h2 class="accordion-header">
+            <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseColors">
+              Metro Line Colors
+            </button>
+          </h2>
+          <div id="collapseColors" class="accordion-collapse collapse show">
+            <div class="accordion-body">
+              <div id="colorList"></div>
+              <button type="button" class="btn btn-sm btn-outline-primary mt-2" id="btnAddColor">
+                <i class="bi bi-plus-lg me-1"></i>Add Color
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Metro Line Defaults -->
+        <div class="accordion-item">
+          <h2 class="accordion-header">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseLineDefaults">
+              Metro Line Defaults
+            </button>
+          </h2>
+          <div id="collapseLineDefaults" class="accordion-collapse collapse">
+            <div class="accordion-body">
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label for="cfg_defaultColor" class="form-label">Default Color</label>
+                  <select class="form-select" id="cfg_defaultColor"></select>
+                  <div class="form-text">Must be one of the colors above.</div>
+                </div>
+                <div class="col-md-6">
+                  <label for="cfg_thickness" class="form-label">Line Thickness (px)</label>
+                  <input type="number" class="form-control" id="cfg_thickness" min="5" max="50" step="1">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Legend Font -->
+        <div class="accordion-item">
+          <h2 class="accordion-header">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseLegend">
+              Legend Font
+            </button>
+          </h2>
+          <div id="collapseLegend" class="accordion-collapse collapse">
+            <div class="accordion-body">
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label for="cfg_legendaFont" class="form-label">Font Family</label>
+                  <input type="text" class="form-control" id="cfg_legendaFont" list="fontOptions">
+                </div>
+                <div class="col-md-6">
+                  <label for="cfg_legendaFontSize" class="form-label">Font Size (px)</label>
+                  <input type="number" class="form-control" id="cfg_legendaFontSize" min="8" max="48" step="1">
+                </div>
+                <div class="col-md-6">
+                  <label for="cfg_legendaFontWeight" class="form-label">Font Weight</label>
+                  <select class="form-select" id="cfg_legendaFontWeight"></select>
+                </div>
+                <div class="col-md-6">
+                  <label for="cfg_legendaFontColor" class="form-label">Font Color</label>
+                  <input type="color" class="form-control form-control-color w-100" id="cfg_legendaFontColor">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Station Visual Config -->
+        <div class="accordion-item">
+          <h2 class="accordion-header">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseStation">
+              Station Visual Config
+            </button>
+          </h2>
+          <div id="collapseStation" class="accordion-collapse collapse">
+            <div class="accordion-body">
+
+              <!-- Text & Font -->
+              <h6 class="fw-semibold mb-3">Text &amp; Font</h6>
+              <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                  <label for="cfg_stationFont" class="form-label">Station Font</label>
+                  <input type="text" class="form-control" id="cfg_stationFont" list="fontOptions">
+                </div>
+                <div class="col-md-6">
+                  <label for="cfg_stationFontSize" class="form-label">Font Size (px)</label>
+                  <input type="number" class="form-control" id="cfg_stationFontSize" min="8" max="48" step="1">
+                </div>
+                <div class="col-md-6">
+                  <label for="cfg_stationNameFontWeight" class="form-label">Name Font Weight</label>
+                  <select class="form-select" id="cfg_stationNameFontWeight"></select>
+                </div>
+                <div class="col-md-6">
+                  <label for="cfg_stationNameFontColor" class="form-label">Name Font Color</label>
+                  <input type="color" class="form-control form-control-color w-100" id="cfg_stationNameFontColor">
+                </div>
+                <div class="col-md-6">
+                  <label for="cfg_stationDateFontSize" class="form-label">Date Font Size (px)</label>
+                  <input type="number" class="form-control" id="cfg_stationDateFontSize" min="8" max="48" step="1">
+                </div>
+                <div class="col-md-6">
+                  <label for="cfg_stationDateFontWeight" class="form-label">Date Font Weight</label>
+                  <select class="form-select" id="cfg_stationDateFontWeight"></select>
+                </div>
+                <div class="col-md-6">
+                  <label for="cfg_stationTypeFontWeight" class="form-label">Type Font Weight</label>
+                  <select class="form-select" id="cfg_stationTypeFontWeight"></select>
+                </div>
+                <div class="col-md-6">
+                  <label for="cfg_stationTypeFontColor" class="form-label">Type Font Color</label>
+                  <input type="color" class="form-control form-control-color w-100" id="cfg_stationTypeFontColor">
+                </div>
+                <div class="col-md-6">
+                  <label for="cfg_stationMaxNameCharLength" class="form-label">Max Name Characters</label>
+                  <input type="number" class="form-control" id="cfg_stationMaxNameCharLength" min="10" max="100" step="1">
+                </div>
+              </div>
+
+              <!-- Station Sizes -->
+              <h6 class="fw-semibold mb-3">Station Sizes</h6>
+              <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                  <label for="cfg_stationNormalRadius" class="form-label">Normal Radius (px)</label>
+                  <input type="number" class="form-control" id="cfg_stationNormalRadius" min="2" max="50" step="1">
+                </div>
+                <div class="col-md-6">
+                  <label for="cfg_stationStartEndRadius" class="form-label">Start/End Radius (px)</label>
+                  <input type="number" class="form-control" id="cfg_stationStartEndRadius" min="2" max="50" step="1">
+                </div>
+                <div class="col-md-6">
+                  <label for="cfg_stationNormalStrokeWidth" class="form-label">Normal Stroke Width (px)</label>
+                  <input type="number" class="form-control" id="cfg_stationNormalStrokeWidth" min="1" max="30" step="1">
+                </div>
+                <div class="col-md-6">
+                  <label for="cfg_stationStartEndStrokeWidth" class="form-label">Start/End Stroke Width (px)</label>
+                  <input type="number" class="form-control" id="cfg_stationStartEndStrokeWidth" min="1" max="30" step="1">
+                </div>
+              </div>
+
+              <!-- Station Colors -->
+              <h6 class="fw-semibold mb-3">Station Colors</h6>
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label for="cfg_stationNormalInsideColor" class="form-label">Normal Inside Color</label>
+                  <input type="color" class="form-control form-control-color w-100" id="cfg_stationNormalInsideColor">
+                </div>
+                <div class="col-md-6">
+                  <label for="cfg_stationStartEndInsideColor" class="form-label">Start/End Inside Color</label>
+                  <input type="color" class="form-control form-control-color w-100" id="cfg_stationStartEndInsideColor">
+                </div>
+                <div class="col-md-6">
+                  <label for="cfg_stationConnectionColor" class="form-label">Connection Border Color</label>
+                  <input type="color" class="form-control form-control-color w-100" id="cfg_stationConnectionColor">
+                </div>
+                <div class="col-md-6">
+                  <label for="cfg_stationConnectionColorInside" class="form-label">Connection Inside Color</label>
+                  <input type="color" class="form-control form-control-color w-100" id="cfg_stationConnectionColorInside">
+                </div>
+                <div class="col-md-6">
+                  <label for="cfg_stationTypeRectColor" class="form-label">Type Box Color</label>
+                  <input type="color" class="form-control form-control-color w-100" id="cfg_stationTypeRectColor">
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- Limits -->
+        <div class="accordion-item">
+          <h2 class="accordion-header">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseLimits">
+              Limits
+            </button>
+          </h2>
+          <div id="collapseLimits" class="accordion-collapse collapse">
+            <div class="accordion-body">
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label for="cfg_maxMapsPerUser" class="form-label">Max Maps Per User</label>
+                  <input type="number" class="form-control" id="cfg_maxMapsPerUser" min="1" max="10000" step="1">
+                  <div class="form-text">Maximum number of maps a user can create. Default: 250.</div>
+                </div>
+                <div class="col-md-6">
+                  <label for="cfg_storageQuotaMB" class="form-label">Storage Quota Per User (MB)</label>
+                  <input type="number" class="form-control" id="cfg_storageQuotaMB" min="1" max="1000000" step="1">
+                  <div class="form-text">
+                    Total size of all maps of one user (across organizations). Default: 3072 MB (3 GB).
+                    Saves that do not grow a user's storage are always allowed.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Access -->
+        <div class="accordion-item">
+          <h2 class="accordion-header">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseAccess">
+              Access
+            </button>
+          </h2>
+          <div id="collapseAccess" class="accordion-collapse collapse">
+            <div class="accordion-body">
+              <div class="row g-3">
+                <div class="col-md-8">
+                  <label for="cfg_allowedEmailDomains" class="form-label">Allowed Email Domains</label>
+                  <input type="text" class="form-control" id="cfg_allowedEmailDomains" placeholder="e.g. school.example, student.school.example">
+                  <div class="form-text">
+                    Leave empty to let anyone log in (default). Otherwise only these domains can log in;
+                    subdomains are included. Existing members and global admins keep access.
+                    Using the editor without logging in stays possible either way.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Feedback (default organization only — this setting is global) -->
+        <% if (organization && organization.isDefault) { %>
+        <div class="accordion-item">
+          <h2 class="accordion-header">
+            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseFeedback">
+              Feedback
+            </button>
+          </h2>
+          <div id="collapseFeedback" class="accordion-collapse collapse">
+            <div class="accordion-body">
+              <div class="row g-3">
+                <div class="col-md-8">
+                  <label for="cfg_feedbackEmail" class="form-label">Feedback Email</label>
+                  <input type="email" class="form-control" id="cfg_feedbackEmail">
+                  <div class="form-text">
+                    User feedback from <strong>every</strong> organization is emailed to this address.
+                    Leave empty to hide the feedback button.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <% } %>
+
+      </div><!-- /accordion -->
+
+      <!-- Hidden field: assembled config JSON -->
+      <input type="hidden" name="config" id="configJson">
+
+      <!-- Default Canvas SVG -->
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Default Canvas SVG</label>
+
+        <% if (organization && organization.defaultCanvasSvg) { %>
+          <div class="alert alert-info d-flex align-items-center py-2 mb-2">
+            <i class="bi bi-file-earmark-image me-2"></i>
+            <span>Custom canvas uploaded (<%= Math.round(organization.defaultCanvasSvg.length / 1024) %> KB)</span>
+          </div>
+          <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" id="removeCanvas" name="removeCanvas">
+            <label class="form-check-label" for="removeCanvas">Remove current canvas (revert to default)</label>
+          </div>
+        <% } %>
+
+        <input type="file" class="form-control" id="canvasFile" accept=".svg">
+        <div class="form-text">Upload an SVG file to use as the default canvas for this organization. Max 1 MB.</div>
+
+        <!-- Hidden field to hold SVG content read by FileReader -->
+        <input type="hidden" name="defaultCanvasSvg" id="canvasSvgContent">
+      </div>
+
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">
+          <i class="bi bi-check-lg me-1"></i><%= organization ? 'Update' : 'Create' %> Organization
+        </button>
+        <a href="/admin/organizations" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Shared font datalist -->
+<datalist id="fontOptions">
+  <option value="Barlow">
+  <option value="Arial">
+  <option value="Helvetica">
+  <option value="Verdana">
+  <option value="Georgia">
+  <option value="Times New Roman">
+  <option value="Open Sans">
+  <option value="Roboto">
+  <option value="Lato">
+  <option value="Montserrat">
+</datalist>
+
+<!-- Existing config data (safe JSON injection) -->
+<script type="application/json" id="configData"><%- safeJsonForScript(parsedCfg) %></script>
+
+<script nonce="<%= cspNonce %>">
+(function() {
+  'use strict';
+
+  // ── Defaults from config.js ──────────────────────────────────────────
+  const DEFAULTS = {
+    metrolineColors: [
+      '#f08900', '#e32017', '#00782a', '#0098d4', '#003688',
+      '#f3a9bb', '#ffd300', '#a0a5a9', '#6950a1', '#9b0056',
+      '#00a4a7', '#a45a2a'
+    ],
+    metrolineConfig: {
+      thickness: 20,
+      defaultColor: '#f08900'
+    },
+    legendaConfig: {
+      legendaFont: 'Barlow',
+      legendaFontSize: 14,
+      legendaFontWeight: 600,
+      legendaFontColor: '#ffffff'
+    },
+    stationVisualConfig: {
+      stationFont: 'Barlow',
+      stationFontSize: 14,
+      stationNameFontWeight: '600',
+      stationNameFontColor: '#000000',
+      stationDateFontSize: 12,
+      stationDateFontWeight: '300',
+      stationTypeFontWeight: '600',
+      stationTypeFontColor: '#ffffff',
+      stationMaxNameCharLength: 30,
+      stationNormalRadius: 10,
+      stationStartEndRadius: 20,
+      stationNormalStrokeWidth: 8,
+      stationStartEndStrokeWidth: 8,
+      stationNormalInsideColor: '#ffffff',
+      stationStartEndInsideColor: '#ffffff',
+      stationConnectionColor: '#000000',
+      stationConnectionColorInside: '#ffffff',
+      stationTypeRectColor: '#000000'
+    }
+  };
+
+  const WEIGHT_OPTIONS = [
+    { value: '300', label: '300 (Light)' },
+    { value: '400', label: '400 (Normal)' },
+    { value: '500', label: '500 (Medium)' },
+    { value: '600', label: '600 (Semi Bold)' },
+    { value: '700', label: '700 (Bold)' },
+    { value: '800', label: '800 (Extra Bold)' },
+    { value: '900', label: '900 (Black)' }
+  ];
+
+  // ── Color helpers ────────────────────────────────────────────────────
+  function toHex(color) {
+    if (!color) return '#000000';
+    color = color.trim();
+    if (color.startsWith('#')) {
+      return color.length === 7 ? color.toLowerCase() : color.toLowerCase();
+    }
+    // Parse rgb(r, g, b)
+    const m = color.match(/^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/i);
+    if (m) {
+      return '#' + [m[1], m[2], m[3]]
+        .map(function(c) { return parseInt(c).toString(16).padStart(2, '0'); })
+        .join('');
+    }
+    // Named colors — use browser's CSS parser
+    var tmp = document.createElement('div');
+    tmp.style.color = color;
+    document.body.appendChild(tmp);
+    var computed = getComputedStyle(tmp).color;
+    document.body.removeChild(tmp);
+    var m2 = computed.match(/^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/i);
+    if (m2) {
+      return '#' + [m2[1], m2[2], m2[3]]
+        .map(function(c) { return parseInt(c).toString(16).padStart(2, '0'); })
+        .join('');
+    }
+    return '#000000';
+  }
+
+  // ── DOM helpers ──────────────────────────────────────────────────────
+  var $ = function(id) { return document.getElementById(id); };
+
+  function populateWeightSelect(selectId, defaultValue) {
+    var select = $(selectId);
+    WEIGHT_OPTIONS.forEach(function(opt) {
+      var option = document.createElement('option');
+      option.value = opt.value;
+      option.textContent = opt.label;
+      select.appendChild(option);
+    });
+    select.value = String(defaultValue);
+  }
+
+  // ── Color list management ────────────────────────────────────────────
+  function addColor(hex) {
+    hex = hex || '#000000';
+    var list = $('colorList');
+    var row = document.createElement('div');
+    row.className = 'd-flex align-items-center gap-2 mb-2';
+
+    var colorInput = document.createElement('input');
+    colorInput.type = 'color';
+    colorInput.className = 'form-control form-control-color';
+    colorInput.value = hex;
+    colorInput.style.minWidth = '50px';
+
+    var label = document.createElement('span');
+    label.className = 'font-monospace small text-muted';
+    label.textContent = hex;
+
+    var upBtn = document.createElement('button');
+    upBtn.type = 'button';
+    upBtn.className = 'btn btn-sm btn-outline-secondary';
+    upBtn.innerHTML = '<i class="bi bi-arrow-up"></i>';
+
+    var downBtn = document.createElement('button');
+    downBtn.type = 'button';
+    downBtn.className = 'btn btn-sm btn-outline-secondary';
+    downBtn.innerHTML = '<i class="bi bi-arrow-down"></i>';
+
+    var removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'btn btn-sm btn-outline-danger';
+    removeBtn.innerHTML = '<i class="bi bi-x-lg"></i>';
+
+    colorInput.addEventListener('input', function() {
+      label.textContent = this.value;
+      syncDefaultColorSelect();
+    });
+
+    upBtn.addEventListener('click', function() {
+      var prev = row.previousElementSibling;
+      if (prev) list.insertBefore(row, prev);
+      syncDefaultColorSelect();
+    });
+
+    downBtn.addEventListener('click', function() {
+      var next = row.nextElementSibling;
+      if (next) list.insertBefore(next, row);
+      syncDefaultColorSelect();
+    });
+
+    removeBtn.addEventListener('click', function() {
+      row.remove();
+      syncDefaultColorSelect();
+    });
+
+    row.appendChild(colorInput);
+    row.appendChild(label);
+    row.appendChild(upBtn);
+    row.appendChild(downBtn);
+    row.appendChild(removeBtn);
+    list.appendChild(row);
+    syncDefaultColorSelect();
+  }
+
+  function syncDefaultColorSelect() {
+    var select = $('cfg_defaultColor');
+    var currentValue = select.value;
+    var colorInputs = $('colorList').querySelectorAll('input[type="color"]');
+
+    select.innerHTML = '';
+    colorInputs.forEach(function(input, i) {
+      var opt = document.createElement('option');
+      opt.value = input.value;
+      opt.textContent = input.value;
+      select.appendChild(opt);
+    });
+
+    // Preserve previous selection if still available
+    var values = Array.from(select.options).map(function(o) { return o.value; });
+    if (currentValue && values.indexOf(currentValue) !== -1) {
+      select.value = currentValue;
+    }
+  }
+
+  // ── Populate form from config ────────────────────────────────────────
+  function populateForm(cfg) {
+    // Metro line colors
+    var colors = cfg.metrolineColors || DEFAULTS.metrolineColors;
+    colors.forEach(function(c) { addColor(toHex(c)); });
+
+    // Metro line defaults
+    var ml = cfg.metrolineConfig || {};
+    $('cfg_thickness').value = ml.thickness != null ? ml.thickness : DEFAULTS.metrolineConfig.thickness;
+    syncDefaultColorSelect();
+    var defaultColor = toHex(ml.defaultColor || DEFAULTS.metrolineConfig.defaultColor);
+    $('cfg_defaultColor').value = defaultColor;
+
+    // Legend font
+    var lc = cfg.legendaConfig || {};
+    $('cfg_legendaFont').value = lc.legendaFont || DEFAULTS.legendaConfig.legendaFont;
+    $('cfg_legendaFontSize').value = lc.legendaFontSize != null ? lc.legendaFontSize : DEFAULTS.legendaConfig.legendaFontSize;
+    populateWeightSelect('cfg_legendaFontWeight', lc.legendaFontWeight != null ? lc.legendaFontWeight : DEFAULTS.legendaConfig.legendaFontWeight);
+    $('cfg_legendaFontColor').value = toHex(lc.legendaFontColor || DEFAULTS.legendaConfig.legendaFontColor);
+
+    // Station visual config
+    var sv = cfg.stationVisualConfig || {};
+    $('cfg_stationFont').value = sv.stationFont || DEFAULTS.stationVisualConfig.stationFont;
+    $('cfg_stationFontSize').value = sv.stationFontSize != null ? sv.stationFontSize : DEFAULTS.stationVisualConfig.stationFontSize;
+    populateWeightSelect('cfg_stationNameFontWeight', sv.stationNameFontWeight || DEFAULTS.stationVisualConfig.stationNameFontWeight);
+    $('cfg_stationNameFontColor').value = toHex(sv.stationNameFontColor || DEFAULTS.stationVisualConfig.stationNameFontColor);
+    $('cfg_stationDateFontSize').value = sv.stationDateFontSize != null ? sv.stationDateFontSize : DEFAULTS.stationVisualConfig.stationDateFontSize;
+    populateWeightSelect('cfg_stationDateFontWeight', sv.stationDateFontWeight || DEFAULTS.stationVisualConfig.stationDateFontWeight);
+    populateWeightSelect('cfg_stationTypeFontWeight', sv.stationTypeFontWeight || DEFAULTS.stationVisualConfig.stationTypeFontWeight);
+    $('cfg_stationTypeFontColor').value = toHex(sv.stationTypeFontColor || DEFAULTS.stationVisualConfig.stationTypeFontColor);
+    $('cfg_stationMaxNameCharLength').value = sv.stationMaxNameCharLength != null ? sv.stationMaxNameCharLength : DEFAULTS.stationVisualConfig.stationMaxNameCharLength;
+
+    $('cfg_stationNormalRadius').value = sv.stationNormalRadius != null ? sv.stationNormalRadius : DEFAULTS.stationVisualConfig.stationNormalRadius;
+    $('cfg_stationStartEndRadius').value = sv.stationStartEndRadius != null ? sv.stationStartEndRadius : DEFAULTS.stationVisualConfig.stationStartEndRadius;
+    $('cfg_stationNormalStrokeWidth').value = sv.stationNormalStrokeWidth != null ? sv.stationNormalStrokeWidth : DEFAULTS.stationVisualConfig.stationNormalStrokeWidth;
+    $('cfg_stationStartEndStrokeWidth').value = sv.stationStartEndStrokeWidth != null ? sv.stationStartEndStrokeWidth : DEFAULTS.stationVisualConfig.stationStartEndStrokeWidth;
+
+    $('cfg_stationNormalInsideColor').value = toHex(sv.stationNormalInsideColor || DEFAULTS.stationVisualConfig.stationNormalInsideColor);
+    $('cfg_stationStartEndInsideColor').value = toHex(sv.stationStartEndInsideColor || DEFAULTS.stationVisualConfig.stationStartEndInsideColor);
+    $('cfg_stationConnectionColor').value = toHex(sv.stationConnectionColor || DEFAULTS.stationVisualConfig.stationConnectionColor);
+    $('cfg_stationConnectionColorInside').value = toHex(sv.stationConnectionColorInside || DEFAULTS.stationVisualConfig.stationConnectionColorInside);
+    $('cfg_stationTypeRectColor').value = toHex(sv.stationTypeRectColor || DEFAULTS.stationVisualConfig.stationTypeRectColor);
+
+    // Limits
+    $('cfg_maxMapsPerUser').value = cfg.maxMapsPerUser != null ? cfg.maxMapsPerUser : 250;
+    $('cfg_storageQuotaMB').value = cfg.storageQuotaMB != null ? cfg.storageQuotaMB : 3072;
+
+    // Access
+    var domains = cfg.allowedEmailDomains;
+    $('cfg_allowedEmailDomains').value = Array.isArray(domains) ? domains.join(', ') : (domains || '');
+
+    // Feedback (input only exists on the default organization)
+    var feedbackInput = $('cfg_feedbackEmail');
+    if (feedbackInput) {
+      feedbackInput.value = cfg.feedbackEmail || '';
+    }
+  }
+
+  // ── Collect form values into config object ───────────────────────────
+  function collectConfig() {
+    // Start with existing config to preserve keys not managed by this form
+    // (e.g. appName, defaultLanguage, canvasSizes, gridConfig)
+    var config = Object.assign({}, existingConfig);
+
+    // Remove keys that this form manages
+    delete config.metrolineColors;
+    delete config.metrolineConfig;
+    delete config.legendaConfig;
+    delete config.stationVisualConfig;
+    delete config.maxMapsPerUser;
+    delete config.storageQuotaMB;
+    delete config.allowedEmailDomains;
+    // hasCustomCanvas is managed by the server controller
+    delete config.hasCustomCanvas;
+
+    // Metro line colors
+    var colorInputs = $('colorList').querySelectorAll('input[type="color"]');
+    config.metrolineColors = Array.from(colorInputs).map(function(input) {
+      return input.value;
+    });
+
+    // Metro line config
+    config.metrolineConfig = {
+      thickness: parseInt($('cfg_thickness').value) || 20,
+      defaultColor: $('cfg_defaultColor').value || config.metrolineColors[0] || '#f08900'
+    };
+
+    // Legend config
+    config.legendaConfig = {
+      legendaFont: $('cfg_legendaFont').value || 'Barlow',
+      legendaFontSize: parseInt($('cfg_legendaFontSize').value) || 14,
+      legendaFontWeight: parseInt($('cfg_legendaFontWeight').value) || 600,
+      legendaFontColor: $('cfg_legendaFontColor').value
+    };
+
+    // Station visual config
+    config.stationVisualConfig = {
+      stationFont: $('cfg_stationFont').value || 'Barlow',
+      stationFontSize: parseInt($('cfg_stationFontSize').value) || 14,
+      stationNameFontWeight: $('cfg_stationNameFontWeight').value || '600',
+      stationNameFontColor: $('cfg_stationNameFontColor').value,
+      stationDateFontSize: parseInt($('cfg_stationDateFontSize').value) || 12,
+      stationDateFontWeight: $('cfg_stationDateFontWeight').value || '300',
+      stationTypeFontWeight: $('cfg_stationTypeFontWeight').value || '600',
+      stationTypeFontColor: $('cfg_stationTypeFontColor').value,
+      stationMaxNameCharLength: parseInt($('cfg_stationMaxNameCharLength').value) || 30,
+      stationNormalRadius: parseInt($('cfg_stationNormalRadius').value) || 10,
+      stationStartEndRadius: parseInt($('cfg_stationStartEndRadius').value) || 20,
+      stationNormalStrokeWidth: parseInt($('cfg_stationNormalStrokeWidth').value) || 8,
+      stationStartEndStrokeWidth: parseInt($('cfg_stationStartEndStrokeWidth').value) || 8,
+      stationNormalInsideColor: $('cfg_stationNormalInsideColor').value,
+      stationStartEndInsideColor: $('cfg_stationStartEndInsideColor').value,
+      stationConnectionColor: $('cfg_stationConnectionColor').value,
+      stationConnectionColorInside: $('cfg_stationConnectionColorInside').value,
+      stationTypeRectColor: $('cfg_stationTypeRectColor').value
+    };
+
+    // Limits
+    var maxMaps = parseInt($('cfg_maxMapsPerUser').value);
+    if (maxMaps && maxMaps > 0) {
+      config.maxMapsPerUser = maxMaps;
+    }
+    var quotaMB = parseInt($('cfg_storageQuotaMB').value);
+    if (quotaMB && quotaMB > 0) {
+      config.storageQuotaMB = quotaMB;
+    }
+
+    // Access — empty field = open organization (key omitted)
+    var domainList = $('cfg_allowedEmailDomains').value
+      .split(/[\s,;]+/)
+      .map(function(d) { return d.trim(); })
+      .filter(function(d) { return d.length > 0; });
+    if (domainList.length > 0) {
+      config.allowedEmailDomains = domainList;
+    }
+
+    // Feedback — only managed when the input is rendered (default org),
+    // so other organizations keep whatever their config already holds.
+    var feedbackInput = $('cfg_feedbackEmail');
+    if (feedbackInput) {
+      delete config.feedbackEmail;
+      if (feedbackInput.value.trim()) {
+        config.feedbackEmail = feedbackInput.value.trim();
+      }
+    }
+
+    return config;
+  }
+
+  // ── SVG file upload handler ──────────────────────────────────────────
+  var fileInput = $('canvasFile');
+  var hiddenSvgField = $('canvasSvgContent');
+
+  fileInput.addEventListener('change', function() {
+    var file = this.files[0];
+    if (!file) {
+      hiddenSvgField.value = '';
+      return;
+    }
+    if (file.size > 1000 * 1024) {
+      alert('SVG file is too large. Maximum size is 1 MB.');
+      this.value = '';
+      hiddenSvgField.value = '';
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      var content = e.target.result;
+      if (!content.includes('<svg')) {
+        alert('File does not appear to be a valid SVG.');
+        fileInput.value = '';
+        hiddenSvgField.value = '';
+        return;
+      }
+      hiddenSvgField.value = content;
+    };
+    reader.readAsText(file);
+  });
+
+  // ── Form submit: assemble config JSON ────────────────────────────────
+  $('orgForm').addEventListener('submit', function() {
+    $('configJson').value = JSON.stringify(collectConfig());
+  });
+
+  // ── Add color button ─────────────────────────────────────────────────
+  $('btnAddColor').addEventListener('click', function() {
+    addColor('#000000');
+  });
+
+  // ── Initialize ───────────────────────────────────────────────────────
+  var existingConfig = JSON.parse($('configData').textContent);
+  populateForm(existingConfig);
+
+})();
+</script>
+
+<%- include('../partials/footer') %>

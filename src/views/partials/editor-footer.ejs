@@ -1,0 +1,55 @@
+  <% if (locals.seo) { %>
+  <!-- Structured data for search engines (shared maps only) -->
+  <script type="application/ld+json" nonce="<%= cspNonce %>">
+    <%- safeJsonForScript({
+      "@context": "https://schema.org",
+      "@type": "CreativeWork",
+      "name": title,
+      "description": locals.seo.description,
+      "url": locals.seo.url,
+      "image": locals.seo.image || undefined,
+      "creator": {
+        "@type": "Organization",
+        "name": "MetroMap Studio",
+        "url": new URL(locals.seo.url).origin
+      },
+      "dateModified": map ? map.updatedAt.toISOString() : undefined,
+      "inLanguage": "mul"
+    }) %>
+  </script>
+  <% } %>
+
+  <!-- Server-injected data for the client orchestrator -->
+  <script nonce="<%= cspNonce %>">
+    window.__INITIAL_DATA__ = <%- safeJsonForScript(map ? JSON.parse(map.content) : null) %>;
+    window.__USER__ = <%- safeJsonForScript(locals.user || null) %>;
+    window.__CSRF_TOKEN__ = '<%= csrfToken %>';
+    window.__ORG_SLUG__ = '<%= locals.orgSlug || "public" %>';
+    window.__ORG_CONFIG__ = <%- safeJsonForScript(locals.orgConfig || {}) %>;
+    <%# copyMode: map content loads as __INITIAL_DATA__ but without a map id,
+        so the first save POSTs a new map instead of updating the original. %>
+    <% if (map && !locals.copyMode) { %>
+    window.__MAP_ID__ = '<%= map.id %>';
+    <% } %>
+    <% if (locals.copyMode) { %>
+    window.__COPY_TITLE__ = <%- safeJsonForScript(`Kopie van ${map.title}`) %>;
+    <% } %>
+    window.__READ_ONLY__ = <%= locals.readOnly ? 'true' : 'false' %>;
+    window.__IS_NEW_MAP__ = <%= !map ? 'true' : 'false' %>;
+  </script>
+
+  <!-- Legacy engine (registers window.MetroMapEngine + attaches exports to window) -->
+  <script type="module" nonce="<%= cspNonce %>">
+    import * as application from "/frontend/sources/application.js?v=1.2.33";
+    // Attach all exported functions to window for inline onclick handlers
+    Object.entries(application).forEach(([key, value]) => {
+      if (typeof value === 'function') {
+        window[key] = value;
+      }
+    });
+  </script>
+
+  <!-- Orchestrator (handles Save/Share + calls MetroMapEngine.mount) -->
+  <script type="module" src="/js/map-orchestrator.js?v=1.2.33"></script>
+</body>
+</html>

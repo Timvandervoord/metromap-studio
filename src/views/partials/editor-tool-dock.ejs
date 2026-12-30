@@ -1,0 +1,193 @@
+  <!-- ============================================================
+       FLOATING TOOL DOCK (bottom center pill)
+       ============================================================ -->
+  <div class="tool-dock-container">
+    <div class="tool-dock">
+      <!-- Move/select tool (left-most) -->
+      <button class="tool-btn selectAble" id="moveTool"
+        onclick="toolbar.useTool('moveTool', window.metromapApp)"
+        data-label="Verplaatsen"
+        data-bs-toggle="tooltip" data-bs-placement="top"
+        data-bs-custom-class="custom-tooltip"
+        data-i18n-key="i18n_tooltip_MoveTool"
+        data-bs-title="Verplaats tool">
+        <i class="bi bi-cursor-fill"></i>
+      </button>
+
+      <div class="vr my-2 mx-1 opacity-25"></div>
+
+      <!-- Metroline draw tool (with color badge) -->
+      <button class="tool-btn selectAble" id="activeColorBtn"
+        onclick="toolbar.toggleColorPalette()"
+        data-bs-toggle="tooltip" data-bs-placement="top"
+        data-bs-custom-class="custom-tooltip"
+        data-bs-title="Teken metrolijn en verander kleur"
+        data-i18n-key="i18n_tooltip_kleurMetroLijn"
+        aria-label="Metrolijn tekenen" data-i18n-label="i18n_label_metroline_tool">
+        <i class="bi bi-pencil-fill"></i>
+        <span class="tool-color-badge" id="activeColorBadge" style="background-color: rgb(240, 137, 0);"></span>
+      </button>
+
+      <div class="vr my-2 mx-1 opacity-25"></div>
+
+      <!-- Active station tool (opens station palette popover) -->
+      <div style="position: relative;">
+        <button class="tool-btn" id="activeStationBtn"
+          onclick="toolbar.toggleStationPalette()"
+          data-bs-toggle="tooltip" data-bs-placement="top"
+          data-bs-custom-class="custom-tooltip"
+          data-bs-title="Station type"
+          data-i18n-key="i18n_tooltip_normaalStation"
+          aria-label="Station plaatsen" data-i18n-label="i18n_label_station_tool">
+          <i class="bi bi-record-circle-fill" id="activeStationIcon"></i>
+        </button>
+
+        <!-- Station tool popover (above this button) -->
+        <div class="station-palette-popover" id="stationPalettePopover">
+          <button class="tool-btn selectAble" id="normalStationTool"
+            data-bs-toggle="tooltip" data-bs-placement="top"
+            data-bs-custom-class="custom-tooltip"
+            data-bs-title="Normaal station tekenen"
+            data-i18n-key="i18n_tooltip_normaalStation"
+            onclick="toolbar.useTool('normalStationTool', window.metromapApp)">
+            <i class="bi bi-record-circle-fill"></i>
+          </button>
+          <button class="tool-btn selectAble" id="startStationTool"
+            data-bs-toggle="tooltip" data-bs-placement="top"
+            data-bs-custom-class="custom-tooltip"
+            data-bs-title="Start station tekenen"
+            data-i18n-key="i18n_tooltip_startStation"
+            onclick="toolbar.useTool('startStationTool', window.metromapApp)">
+            <i class="bi bi-vinyl-fill"></i>
+          </button>
+          <button class="tool-btn selectAble" id="endStationTool"
+            data-bs-toggle="tooltip" data-bs-placement="top"
+            data-bs-custom-class="custom-tooltip"
+            data-bs-title="Eind station tekenen"
+            data-i18n-key="i18n_tooltip_eindStation"
+            onclick="toolbar.useTool('endStationTool', window.metromapApp)">
+            <i class="bi bi-vinyl"></i>
+          </button>
+          <button class="tool-btn selectAble" id="connectionStationTool"
+            data-bs-toggle="tooltip" data-bs-placement="top"
+            data-bs-custom-class="custom-tooltip"
+            data-bs-title="Transfer station tekenen"
+            data-i18n-key="i18n_tooltip_overstapStation"
+            onclick="toolbar.useTool('connectionStationTool', window.metromapApp)">
+            <i class="bi bi-toggle-on"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="vr my-2 mx-1 opacity-25"></div>
+
+      <!-- Other Tools -->
+      <button class="tool-btn selectAble" id="logoUploadButton"
+        data-label="Afbeelding"
+        data-bs-toggle="tooltip" data-bs-placement="top"
+        data-bs-custom-class="custom-tooltip"
+        data-i18n-key="i18n_tooltip_ImageUpload"
+        data-bs-title="Upload een afbeelding">
+        <i class="bi bi-image-fill"></i>
+      </button>
+      <button class="tool-btn selectAble" id="textEditTool"
+        onclick="toolbar.useTool('textEditTool', window.metromapApp)"
+        data-label="Tekst"
+        data-bs-toggle="tooltip" data-bs-placement="top"
+        data-bs-custom-class="custom-tooltip"
+        data-i18n-key="i18n_tooltip_textEdit"
+        data-bs-title="Tekst edit tool">
+        <span style="font-weight:700; font-size:1.6rem; line-height:1;">T</span>
+      </button>
+      <button class="tool-btn selectAble" id="eraserTool"
+        onclick="toolbar.useTool('eraserTool', window.metromapApp)"
+        data-label="Verwijderen"
+        data-bs-toggle="tooltip" data-bs-placement="top"
+        data-bs-custom-class="custom-tooltip"
+        data-i18n-key="i18n_tooltip_eraser"
+        data-bs-title="Verwijder tool">
+        <i class="bi bi-eraser-fill"></i>
+      </button>
+
+      <div class="vr my-2 mx-1 opacity-25"></div>
+
+      <!-- Canvas size -->
+      <div style="position: relative;">
+        <button class="tool-btn" id="canvasSizeBtn"
+          onclick="toolbar.toggleCanvasSizePalette()"
+          data-bs-toggle="tooltip" data-bs-placement="top"
+          data-bs-custom-class="custom-tooltip"
+          data-i18n-key="i18n_tooltip_canvasGrootte"
+          data-bs-title="Kaartgrootte aanpassen"
+          aria-label="Kaartgrootte aanpassen" data-i18n-label="i18n_tooltip_canvasGrootte">
+          <i class="bi bi-arrows-angle-expand"></i>
+        </button>
+        <div class="canvas-size-popover" id="canvasSizePopover">
+          <button class="dropdown-item canvas-size-option active" type="button" data-size="default" onclick="toolbar.selectCanvasSize('default')">
+            <i class="bi bi-check-lg canvas-size-check"></i><span id="i18n_grootte_standaard"></span>
+            <small class="text-muted ms-auto">1440 &times; 960</small>
+          </button>
+          <button class="dropdown-item canvas-size-option" type="button" data-size="big" onclick="toolbar.selectCanvasSize('big')">
+            <i class="bi bi-check-lg canvas-size-check"></i><span id="i18n_grootte_groot"></span>
+            <small class="text-muted ms-auto">1920 &times; 1440</small>
+          </button>
+          <button class="dropdown-item canvas-size-option" type="button" data-size="huge" onclick="toolbar.selectCanvasSize('huge')">
+            <i class="bi bi-check-lg canvas-size-check"></i><span id="i18n_grootte_super"></span>
+            <small class="text-muted ms-auto">2560 &times; 1920</small>
+          </button>
+        </div>
+      </div>
+
+      <% if (!locals.readOnly) { %>
+      <!-- Edit station legend -->
+      <button class="tool-btn" id="legendEditBtn"
+        onclick="legendEditor.openStationLegendEditor()"
+        data-bs-toggle="tooltip" data-bs-placement="top"
+        data-bs-custom-class="custom-tooltip"
+        data-i18n-key="i18n_tooltip_editLegend"
+        data-bs-title="Stationslegenda bewerken"
+        aria-label="Stationslegenda bewerken" data-i18n-label="i18n_tooltip_editLegend">
+        <i class="bi bi-card-list"></i>
+      </button>
+
+      <!-- Edit metroline names and target groups -->
+      <button class="tool-btn" id="metrolineEditBtn"
+        onclick="legendEditor.openMetrolineLegendEditor()"
+        data-bs-toggle="tooltip" data-bs-placement="top"
+        data-bs-custom-class="custom-tooltip"
+        data-i18n-key="i18n_tooltip_editMetrolines"
+        data-bs-title="Metrolijnen bewerken"
+        aria-label="Metrolijnen bewerken" data-i18n-label="i18n_tooltip_editMetrolines">
+        <i class="bi bi-signpost-split"></i>
+      </button>
+      <% } %>
+
+      <div class="vr my-2 mx-1 opacity-25"></div>
+
+      <!-- Undo -->
+      <button class="tool-btn" id="undoTool"
+        onclick="undoAction()"
+        data-label="Ongedaan maken"
+        data-bs-toggle="tooltip" data-bs-placement="top"
+        data-bs-custom-class="custom-tooltip"
+        data-bs-title="Laatste actie ongedaan maken"
+        data-i18n-key="i18n_tooltip_ongedaanMaken">
+        <i class="bi bi-arrow-counterclockwise"></i>
+      </button>
+
+    </div>
+
+    <!-- Color palette popover (above dock) -->
+    <div class="color-palette-popover" id="colorPalettePopover">
+      <div id="metroline-buttons" class="color-palette-grid"></div>
+      <div class="color-palette-footer">
+        <button class="tool-btn" id="kleurToevoegenButton"
+          data-bs-toggle="tooltip" data-bs-placement="top"
+          data-bs-custom-class="custom-tooltip"
+          data-bs-title="Kleur toevoegen"
+          data-i18n-key="i18n_tooltip_kleurToevoegen">
+          <i class="bi bi-plus"></i>
+        </button>
+      </div>
+    </div>
+  </div>
