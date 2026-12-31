@@ -19,9 +19,9 @@
  * @see metromapdesigner/classes/legenda
  */
 
-import * as config from '../metromapdesigner/config.js?v=1.2.33';
-import { updatePageContentWithi18n, showAlert } from './uifunctions.js?v=1.2.33';
-import { refreshStationTypeOptions } from './stationeditor.js?v=1.2.33';
+import * as config from '../metromapdesigner/config.js?v=1.2.35';
+import { updatePageContentWithi18n, showAlert } from './uifunctions.js?v=1.2.35';
+import { refreshStationTypeOptions } from './stationeditor.js?v=1.2.35';
 
 /**
  * Helper function to get the application instance with null check.

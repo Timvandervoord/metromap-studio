@@ -4,23 +4,27 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <title><%= title %> — Admin — MetroMap Studio</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet"
     integrity="sha384-LN+7fdVzj6u52u30Kp6M/trliBMCMKTyK833zpbD+pXdCLuTusPj697FH4R/5mcr" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
     integrity="sha384-tViUnnbYAV00FLIhhi3v/dWt3Jxw4gZQcNoSCxCIFNJVCx7/D55/wXsrNIRANwdD" crossorigin="anonymous">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/toastify-js@1.12.0/src/toastify.css" rel="stylesheet"
     integrity="sha384-TO4IUm4upNqQuSHA3xAk5ixibmqyKUAvTD3UIJdx9KctftYoctvBVGeH6nzXTOO2" crossorigin="anonymous">
-  <link href="/css/app.css?v=1.2.33" rel="stylesheet">
+  <link href="/css/design-system.css?v=1.2.35" rel="stylesheet">
+  <link href="/css/app.css?v=1.2.35" rel="stylesheet">
 </head>
 <body>
-  <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-    <div class="container">
+  <div class="app-top">
+    <div class="brand-bar mb-2">
+      <%- include('brand-mark') %>
+      <span>by <strong>Mind the Skills Gap</strong></span>
+    </div>
+  <nav class="navbar navbar-expand-lg app-bar">
+    <div class="container-fluid p-0">
       <a class="navbar-brand fw-bold" href="/admin">
-        <i class="bi bi-gear-fill me-2"></i>MetroMap Studio Admin
+        MetroMap Studio Admin
       </a>
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#adminNav">
         <span class="navbar-toggler-icon"></span>
@@ -29,35 +33,35 @@
         <ul class="navbar-nav me-auto">
           <li class="nav-item">
             <a class="nav-link<%= locals.activeTab === 'users' ? ' active' : '' %>" href="/admin/users">
-              <i class="bi bi-people-fill me-1"></i>Users
+              Users
             </a>
           </li>
           <li class="nav-item">
             <a class="nav-link<%= locals.activeTab === 'organizations' ? ' active' : '' %>" href="/admin/organizations">
-              <i class="bi bi-building me-1"></i>Organizations
+              Organizations
             </a>
           </li>
           <li class="nav-item">
             <a class="nav-link<%= locals.activeTab === 'maps' ? ' active' : '' %>" href="/admin/maps">
-              <i class="bi bi-map-fill me-1"></i>Maps
+              Maps
             </a>
           </li>
           <li class="nav-item">
             <a class="nav-link<%= locals.activeTab === 'release-notes' ? ' active' : '' %>" href="/admin/release-notes">
-              <i class="bi bi-megaphone-fill me-1"></i>Release Notes
+              Release Notes
             </a>
           </li>
         </ul>
         <ul class="navbar-nav">
           <li class="nav-item">
             <a class="nav-link" href="/public/maps/new">
-              <i class="bi bi-arrow-left me-1"></i>Back to Editor
+              Back to Editor
             </a>
           </li>
           <% if (locals.user) { %>
           <li class="nav-item">
-            <span class="nav-link text-light-emphasis">
-              <i class="bi bi-person-fill me-1"></i><%= user.email %>
+            <span class="nav-link">
+              <%= user.email %>
             </span>
           </li>
           <% } %>
@@ -65,6 +69,7 @@
       </div>
     </div>
   </nav>
+  </div>
 
   <main class="container py-4">
     <% if (locals.flash && locals.flash.success) { %>

@@ -320,7 +320,7 @@ app.use((err: any, req: express.Request, res: express.Response, _next: express.N
   if (err.code === 'EBADCSRFTOKEN') {
     const isApiRequest = API_PATH.test(req.path) || req.headers['x-csrf-token'];
     if (isApiRequest) {
-      res.status(403).json({ error: 'Invalid CSRF token. Please refresh and try again.' });
+      res.status(403).json({ error: 'Invalid CSRF token. Please refresh and try again.', code: 'session_expired' });
       return;
     }
     // Form submissions get redirected back so the page loads a fresh CSRF token
@@ -341,7 +341,7 @@ app.use((err: any, req: express.Request, res: express.Response, _next: express.N
   }
 
   if (API_PATH.test(req.path)) {
-    res.status(status).json({ error: apiErrorMessage(err, status) });
+    res.status(status).json({ error: apiErrorMessage(err, status), ...(status === 413 && { code: 'too_large' }) });
     return;
   }
 

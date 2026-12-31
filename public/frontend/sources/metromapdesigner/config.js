@@ -53,7 +53,7 @@ export let applicationConfig = {
       // listeners are attached. Set via MetroMapEngine.mount() overrides.
       viewOnly: false,
       appName: "MetroMap design studio",
-      appVersion: "release 2026.12.30.6",
+      appVersion: "release 2026.12.31.2",
       defaultLanguage: "nl",
       languageSelector: "languageSelector",
       canvasSizes: [

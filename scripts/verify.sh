@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
 # The one check to run before calling a change done: type checks, asset-version
-# consistency and tests, in parallel, with output limited to what failed.
+# consistency, migrations against the schema and tests, in parallel, with output
+# limited to what failed. Editor changes also need `npm run verify:browser`.
 #
 #   npm run verify                       # everything
 #   npm run verify -- maps-api shared    # type checks + matching test files only
@@ -45,6 +46,13 @@ npx tsc -p tsconfig.json --noEmit >"$WORK/tsc-server.out" 2>&1 & server_pid=$!
 # Builds public/js as well: that output is not in git and the tests request it.
 npx tsc -p tsconfig.client.json --tsBuildInfoFile "$WORK/client.tsbuildinfo" >"$WORK/tsc-client.out" 2>&1 & client_pid=$!
 
+# The tests build their database from the schema; production gets it from the migrations.
+(
+  export DATABASE_URL="file:$WORK/migrated-test.db"
+  prisma() { node --env-file=.env.test node_modules/prisma/build/index.js "$@"; }
+  prisma migrate deploy && prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+) >"$WORK/migrations.out" 2>&1 & migrations_pid=$!
+
 if ! DATABASE_URL="file:$WORK/template-test.db" node --env-file=.env.test \
   node_modules/prisma/build/index.js db push >"$WORK/db.out" 2>&1; then
   echo "FAIL test database"; tail -20 "$WORK/db.out"; status=1
@@ -55,6 +63,7 @@ fi
 
 wait "$server_pid" || { echo "FAIL types (server)"; head -30 "$WORK/tsc-server.out"; status=1; }
 wait "$client_pid" || { echo "FAIL types (client)"; head -30 "$WORK/tsc-client.out"; status=1; }
+wait "$migrations_pid" || { echo "FAIL migrations do not lead to schema.prisma"; tail -30 "$WORK/migrations.out"; status=1; }
 
 versions="$(grep -rhoE '\?v=[0-9]+\.[0-9]+\.[0-9]+' src/views public/frontend | sort -u)"
 if [ "$(printf '%s\n' "$versions" | wc -l)" -ne 1 ]; then

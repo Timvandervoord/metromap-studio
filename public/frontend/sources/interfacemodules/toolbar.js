@@ -5,8 +5,8 @@
  * to the user manual (HTML and PDF).
  */
 
-import * as helpers from '../metromapdesigner/common.js?v=1.2.33';
-import * as ui from './uifunctions.js?v=1.2.33';
+import * as helpers from '../metromapdesigner/common.js?v=1.2.35';
+import * as ui from './uifunctions.js?v=1.2.35';
 
 // Cache for DOM elements to avoid repeated lookups
 let metrolineButtons = null;
@@ -92,6 +92,9 @@ export function useTool(id, metromapdesignapplication) {
   // Close station palette popover
   const popover = document.getElementById("stationPalettePopover");
   if (popover) popover.classList.remove("open");
+  // The button disappears without a mouseleave, so its tooltip would stay behind in the corner
+  const button = document.getElementById(id);
+  if (button && popover?.contains(button)) bootstrap.Tooltip.getInstance(button)?.hide();
 }
 
 /**
@@ -435,6 +438,28 @@ export function selectCanvasSize(size) {
   window.changeCanvasSize(size);
   closeCanvasSizePopover();
 }
+
+// Bootstrap shows a tooltip a moment after the hover or focus. By then the button can be gone, or its popover can be open,
+// where the tooltip would cover the choices.
+document.addEventListener("show.bs.tooltip", (e) => {
+  const button = e.target;
+  const popover = {
+    activeColorBtn: "colorPalettePopover",
+    activeStationBtn: "stationPalettePopover",
+    canvasSizeBtn: "canvasSizePopover",
+  }[button.id];
+  const isOpen = popover && document.getElementById(popover)?.classList.contains("open");
+  const isBehindDialog = document.querySelector(".modal.show") && !button.closest(".modal");
+  if (isOpen || isBehindDialog || button.getClientRects().length === 0) e.preventDefault();
+});
+
+// A dialog opens: nothing of the page behind it may lie over it. An error stays, because it can be about the work.
+document.addEventListener("show.bs.modal", () => {
+  document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach((button) => {
+    bootstrap.Tooltip.getInstance(button)?.hide();
+  });
+  document.querySelectorAll(".mm-toast:not(.mm-toast-error)").forEach((toast) => toast.remove());
+});
 
 // CSS selectors for elements that should not trigger popover close (e.g. floating pickers, modals)
 const popoverIgnoreSelectors = '.clr-picker, #globalColorPicker, #textFormatPopover';

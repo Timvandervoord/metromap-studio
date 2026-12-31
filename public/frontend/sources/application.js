@@ -9,36 +9,36 @@
  * @module application
  */
 
-import MetroMapDesigner from './metromapdesigner/MetroMapDesigner.js?v=1.2.33';
-import * as helpers from './metromapdesigner/common.js?v=1.2.33';
-import * as config from './metromapdesigner/config.js?v=1.2.33';
+import MetroMapDesigner from './metromapdesigner/MetroMapDesigner.js?v=1.2.35';
+import * as helpers from './metromapdesigner/common.js?v=1.2.35';
+import * as config from './metromapdesigner/config.js?v=1.2.35';
 
 // UI functions
-import * as ui from './interfacemodules/uifunctions.js?v=1.2.33';
-export * from './interfacemodules/uifunctions.js?v=1.2.33';
+import * as ui from './interfacemodules/uifunctions.js?v=1.2.35';
+export * from './interfacemodules/uifunctions.js?v=1.2.35';
 
 // Station editor functions
-import * as stationEditor from './interfacemodules/stationeditor.js?v=1.2.33';
-export * from './interfacemodules/stationeditor.js?v=1.2.33';
+import * as stationEditor from './interfacemodules/stationeditor.js?v=1.2.35';
+export * from './interfacemodules/stationeditor.js?v=1.2.35';
 
 // Toolbar functions
-import * as toolbar from './interfacemodules/toolbar.js?v=1.2.33';
-export * from './interfacemodules/toolbar.js?v=1.2.33';
+import * as toolbar from './interfacemodules/toolbar.js?v=1.2.35';
+export * from './interfacemodules/toolbar.js?v=1.2.35';
 
 // Export functions
-import * as exportFunctions from './interfacemodules/exportfunctions.js?v=1.2.33';
-export * from './interfacemodules/exportfunctions.js?v=1.2.33';
+import * as exportFunctions from './interfacemodules/exportfunctions.js?v=1.2.35';
+export * from './interfacemodules/exportfunctions.js?v=1.2.35';
 
 // Upload handlers
-import * as uploadHandlers from './interfacemodules/uploadhandlers.js?v=1.2.33';
-export * from './interfacemodules/uploadhandlers.js?v=1.2.33';
+import * as uploadHandlers from './interfacemodules/uploadhandlers.js?v=1.2.35';
+export * from './interfacemodules/uploadhandlers.js?v=1.2.35';
 
 // Station legend editor functions
-import * as legendEditor from './interfacemodules/legendeditor.js?v=1.2.33';
-export * from './interfacemodules/legendeditor.js?v=1.2.33';
+import * as legendEditor from './interfacemodules/legendeditor.js?v=1.2.35';
+export * from './interfacemodules/legendeditor.js?v=1.2.35';
 
 // Two-finger canvas gestures (pan + pinch-zoom) — side-effect module
-import './interfacemodules/canvasgestures.js?v=1.2.33';
+import './interfacemodules/canvasgestures.js?v=1.2.35';
 
 
 // ####################################################
@@ -126,7 +126,7 @@ function initInterface() {
       // Cache-busted like every other own asset: without ?v= a returning
       // visitor keeps a cached locale file and misses newly added keys,
       // which then fall back to the Dutch text hardcoded in the markup.
-      const response = await fetch(`${assetBasePath}locales/${lang}.json?v=1.2.33`);
+      const response = await fetch(`${assetBasePath}locales/${lang}.json?v=1.2.35`);
       if (!response.ok) {
         console.warn(`Failed to load ${lang}.json: ${response.status}`);
         return null;
@@ -299,6 +299,7 @@ export async function loadInterface() {
 
     // Resize the canvas to the default dimensions (after map is loaded)
     metromapdesignapplication.canvasChangeSize(config.applicationConfig.canvasSizes[0].width, config.applicationConfig.canvasSizes[0].height);
+    metromapdesignapplication.stateManager?.clearStates(); // Preparing the canvas is not an undo step
 }
 
 
@@ -422,6 +423,7 @@ window.MetroMapEngine = {
     } else {
       // No saved data: apply the default canvas size to the blank canvas
       metromapdesignapplication.canvasChangeSize(config.applicationConfig.canvasSizes[0].width, config.applicationConfig.canvasSizes[0].height);
+      metromapdesignapplication.stateManager?.clearStates(); // Preparing the canvas is not an undo step
     }
   },
 

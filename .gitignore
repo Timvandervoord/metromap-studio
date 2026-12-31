@@ -41,8 +41,10 @@ coverage/
 # Prisma 7 generated client (regenerated via postinstall)
 src/generated/
 
-# Browser test output (Playwright MCP)
+# Browser test output (Playwright MCP and Playwright itself)
 .playwright-mcp/
+test-results/
+playwright-report/
 
 # Personal Claude Code settings and notes
 .claude/settings.local.json

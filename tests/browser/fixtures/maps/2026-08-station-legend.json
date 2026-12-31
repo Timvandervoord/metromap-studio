@@ -1,0 +1,259 @@
+{
+  "title": "Leerroute onderzoek",
+  "titleFormatting": {
+    "fontFamily": "Georgia",
+    "fontSize": 40,
+    "fontWeight": "600",
+    "fontStyle": "normal",
+    "fill": "rgb(200, 0, 0)"
+  },
+  "subTitle": "Voorbeeldschool",
+  "subTitleFormatting": {
+    "fontFamily": "Barlow",
+    "fontSize": 30,
+    "fontWeight": "600",
+    "fontStyle": "normal",
+    "fill": "rgb(160, 165, 169)"
+  },
+  "dimensions": {
+    "width": 1440,
+    "height": 960
+  },
+  "externalUniqueId": null,
+  "stationLegend": {
+    "title": "Legenda",
+    "position": {
+      "x": 1198.7957999999999,
+      "y": 813.7971
+    },
+    "items": [
+      {
+        "symbol": "W",
+        "label": "Werkcollege"
+      },
+      {
+        "symbol": "X",
+        "label": "Excursie"
+      }
+    ]
+  },
+  "metroLines": [
+    {
+      "metroLineId": "metrolinergb2401370",
+      "color": {
+        "r": 240,
+        "g": 137,
+        "b": 0
+      },
+      "name": "Metrolijn",
+      "targetGroup": "Doelgroep",
+      "externalUniqueId": null,
+      "segments": [
+        {
+          "start": {
+            "x": 200,
+            "y": 300
+          },
+          "end": {
+            "x": 500,
+            "y": 300
+          },
+          "Segments": []
+        },
+        {
+          "start": {
+            "x": 500,
+            "y": 300
+          },
+          "end": {
+            "x": 700,
+            "y": 500
+          },
+          "Segments": []
+        }
+      ]
+    },
+    {
+      "metroLineId": "metrolinergb0121125",
+      "color": {
+        "r": 0,
+        "g": 121,
+        "b": 125
+      },
+      "name": "Metrolijn",
+      "targetGroup": "Doelgroep",
+      "externalUniqueId": null,
+      "segments": [
+        {
+          "start": {
+            "x": 300,
+            "y": 200
+          },
+          "end": {
+            "x": 300,
+            "y": 600
+          },
+          "Segments": []
+        }
+      ]
+    }
+  ],
+  "stations": [
+    {
+      "name": "Start",
+      "date": "september",
+      "type": "w",
+      "position": {
+        "x": 200,
+        "y": 300
+      },
+      "orientation": 315,
+      "shape": "start",
+      "width": 2,
+      "description": "beschrijving",
+      "link": "",
+      "metroLines": [
+        "metrolinergb2401370"
+      ],
+      "externalUniqueId": null,
+      "formatting": {
+        "fontFamily": "Barlow",
+        "fontSize": 14,
+        "fontWeight": "600",
+        "fontStyle": "normal",
+        "fill": "rgb(0, 0, 0)"
+      },
+      "dateFormatting": {
+        "fontFamily": "Barlow",
+        "fontSize": 12,
+        "fontWeight": "300",
+        "fontStyle": "normal",
+        "fill": "rgb(0, 0, 0)"
+      }
+    },
+    {
+      "name": "Onderzoeksvraag",
+      "date": "oktober",
+      "type": "W",
+      "position": {
+        "x": 400,
+        "y": 300
+      },
+      "orientation": 45,
+      "shape": "normal",
+      "width": 2,
+      "description": "Formuleer een vraag",
+      "link": "https://example.org/vraag",
+      "metroLines": [
+        "metrolinergb2401370"
+      ],
+      "externalUniqueId": null,
+      "formatting": {
+        "fontFamily": "Georgia",
+        "fontSize": 14,
+        "fontWeight": "600",
+        "fontStyle": "italic",
+        "fill": "rgb(0, 0, 0)"
+      },
+      "dateFormatting": {
+        "fontFamily": "Barlow",
+        "fontSize": 12,
+        "fontWeight": "300",
+        "fontStyle": "normal",
+        "fill": "rgb(0, 0, 0)"
+      }
+    },
+    {
+      "name": "Overleg",
+      "date": "",
+      "type": "w",
+      "position": {
+        "x": 300,
+        "y": 300
+      },
+      "orientation": 315,
+      "shape": "connection",
+      "width": 2,
+      "description": "beschrijving",
+      "link": "",
+      "metroLines": [
+        "metrolinergb2401370",
+        "metrolinergb0121125"
+      ],
+      "externalUniqueId": null,
+      "formatting": {
+        "fontFamily": "Barlow",
+        "fontSize": 14,
+        "fontWeight": "600",
+        "fontStyle": "normal",
+        "fill": "rgb(0, 0, 0)"
+      },
+      "dateFormatting": {
+        "fontFamily": "Barlow",
+        "fontSize": 12,
+        "fontWeight": "300",
+        "fontStyle": "normal",
+        "fill": "rgb(0, 0, 0)"
+      }
+    },
+    {
+      "name": "Presentatie & <feest>",
+      "date": "juni",
+      "type": "w",
+      "position": {
+        "x": 700,
+        "y": 500
+      },
+      "orientation": 315,
+      "shape": "end",
+      "width": 2,
+      "description": "beschrijving",
+      "link": "",
+      "metroLines": [
+        "metrolinergb2401370"
+      ],
+      "externalUniqueId": null,
+      "formatting": {
+        "fontFamily": "Barlow",
+        "fontSize": 14,
+        "fontWeight": "600",
+        "fontStyle": "normal",
+        "fill": "rgb(0, 0, 0)"
+      },
+      "dateFormatting": {
+        "fontFamily": "Barlow",
+        "fontSize": 12,
+        "fontWeight": "300",
+        "fontStyle": "normal",
+        "fill": "rgb(0, 0, 0)"
+      }
+    }
+  ],
+  "images": [
+    {
+      "href": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+      "transform": "translate(1100, 60)",
+      "height": "80px",
+      "width": "",
+      "id": "imgLogo"
+    }
+  ],
+  "customTexts": [
+    {
+      "id": "customText_1798712075547",
+      "x": 800,
+      "y": 250,
+      "lines": [
+        "Eerste regel",
+        "Tweede regel"
+      ],
+      "formatting": {
+        "fontFamily": "Arial",
+        "fontSize": 22,
+        "fontWeight": "700",
+        "fontStyle": "italic",
+        "fill": "rgb(0, 0, 200)"
+      }
+    }
+  ]
+}

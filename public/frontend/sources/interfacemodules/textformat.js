@@ -8,7 +8,7 @@
  * {@link TextFormatPopover} class with font, size, color, bold, and italic controls.
  */
 
-import * as config from '../metromapdesigner/config.js?v=1.2.33';
+import * as config from '../metromapdesigner/config.js?v=1.2.35';
 
 //############################################################################################
 // ## TEXT FORMAT UTILITIES

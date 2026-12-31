@@ -13,8 +13,8 @@
  * @module metromapdesigner/classes/stationlegenda
  * @see metromapdesigner/classes/legenda — the equivalent class for metrolines
  */
-import * as helpers from '../common.js?v=1.2.33';
-import * as config from '../config.js?v=1.2.33';
+import * as helpers from '../common.js?v=1.2.35';
+import * as config from '../config.js?v=1.2.35';
 
 /**
  * Class representing the station-type legend of a metro map.

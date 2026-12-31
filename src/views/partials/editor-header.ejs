@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="app-version" content="1.0.5">
   <base href="/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <title><%= title %> — <%= locals.organization ? locals.organization.name : 'MetroMap Studio' %></title>
 
   <% if (locals.seo) { %>
@@ -42,6 +43,7 @@
     integrity="sha384-LN+7fdVzj6u52u30Kp6M/trliBMCMKTyK833zpbD+pXdCLuTusPj697FH4R/5mcr" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
     integrity="sha384-tViUnnbYAV00FLIhhi3v/dWt3Jxw4gZQcNoSCxCIFNJVCx7/D55/wXsrNIRANwdD" crossorigin="anonymous">
+  <!-- Barlow is the font of the map itself; the application uses the one in design-system.css -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -52,9 +54,10 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/mdbassit/Coloris@0.25.0/dist/coloris.min.css">
 
   <!-- Legacy + editor CSS -->
-  <link rel="stylesheet" href="/frontend/sources/metromapdesigner.css?v=1.2.33">
-  <link rel="stylesheet" href="/frontend/sources/bootstrap.min.css?v=1.2.33">
-  <link rel="stylesheet" href="/css/editor.css?v=1.2.33">
+  <link rel="stylesheet" href="/frontend/sources/metromapdesigner.css?v=1.2.35">
+  <link rel="stylesheet" href="/frontend/sources/bootstrap.min.css?v=1.2.35">
+  <link href="/css/design-system.css?v=1.2.35" rel="stylesheet">
+  <link rel="stylesheet" href="/css/editor.css?v=1.2.35">
 
   <!-- External JS libraries (loaded before body for legacy compatibility) -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"

@@ -36,7 +36,7 @@
           <input type="text" class="form-control" id="slug" name="slug"
             value="<%= locals.formData ? locals.formData.slug : '' %>"
             required minlength="2" maxlength="50"
-            pattern="[a-z0-9][a-z0-9-]*[a-z0-9]"
+            pattern="[a-z0-9][a-z0-9\-]*[a-z0-9]"
             placeholder="e.g. acme">
           <div class="form-text">Lowercase letters, numbers, and hyphens. Min 2 characters.</div>
         <% } %>

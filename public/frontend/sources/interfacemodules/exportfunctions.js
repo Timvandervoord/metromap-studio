@@ -4,10 +4,10 @@
  * Includes resource cleanup to prevent memory leaks from Blob URLs and DOM elements.
  */
 
-import * as helpers from '../metromapdesigner/common.js?v=1.2.33';
-import * as config from '../metromapdesigner/config.js?v=1.2.33';
-import * as ui from './uifunctions.js?v=1.2.33';
-import { embedFontsInSvg } from '../metromapdesigner/classes/importexport.js?v=1.2.33';
+import * as helpers from '../metromapdesigner/common.js?v=1.2.35';
+import * as config from '../metromapdesigner/config.js?v=1.2.35';
+import * as ui from './uifunctions.js?v=1.2.35';
+import { embedFontsInSvg } from '../metromapdesigner/classes/importexport.js?v=1.2.35';
 
 // Track resources that need cleanup
 const resourceCleanup = {

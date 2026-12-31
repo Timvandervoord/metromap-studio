@@ -4,8 +4,8 @@
  * with validation for file type, size, and format.
  */
 
-import * as ui from './uifunctions.js?v=1.2.33';
-import * as toolbar from './toolbar.js?v=1.2.33';
+import * as ui from './uifunctions.js?v=1.2.35';
+import * as toolbar from './toolbar.js?v=1.2.35';
 
 /**
  * Generic file upload handler with validation

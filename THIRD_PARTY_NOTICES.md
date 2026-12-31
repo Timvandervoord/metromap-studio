@@ -9,6 +9,7 @@ licenses, all compatible with the AGPL-3.0.
 | --- | --- | --- |
 | Bootstrap 5.3.7 © The Bootstrap Authors, with the Bootswatch theme Cosmo © Thomas Park | `public/frontend/sources/bootstrap.min.css` | MIT |
 | Inter typeface © The Inter Project Authors | embedded in `public/handleiding/` | SIL Open Font License 1.1 |
+| Familjen Grotesk typeface © The Familjen Grotesk Project Authors | `public/fonts/`, license in `OFL.txt` | SIL Open Font License 1.1 |
 
 MIT License (Bootstrap, Bootswatch): Permission is hereby granted, free of charge, to any person obtaining a copy of this
 software and associated documentation files (the "Software"), to deal in the Software without restriction, including

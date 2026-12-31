@@ -22,7 +22,7 @@
  * @requires uifunctions
  */
 
-import { getZoom, setZoom } from './uifunctions.js?v=1.2.33';
+import { getZoom, setZoom } from './uifunctions.js?v=1.2.35';
 
 (function initCanvasGestures() {
   const wrapper = document.getElementById('canvas-scroll-wrapper');

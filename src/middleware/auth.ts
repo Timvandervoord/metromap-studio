@@ -40,7 +40,7 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
   // API routes get JSON error, page routes get redirect
   const orgSlug = res.locals.orgSlug || 'public';
   if (req.originalUrl.includes('/api/')) {
-    res.status(401).json({ error: 'Authentication required' });
+    res.status(401).json({ error: 'Authentication required', code: 'session_expired' });
   } else {
     res.redirect(`/${orgSlug}/auth/login`);
   }

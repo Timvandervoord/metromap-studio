@@ -12,13 +12,13 @@
  * @module MetroMapDesigner
  */
 
-import metromap from './classes/metromap.js?v=1.2.33';
-import MetromapImportExport from './classes/importexport.js?v=1.2.33';
-import stateManager from './classes/stateManager.js?v=1.2.33';
-import * as helpers from './common.js?v=1.2.33';
-import * as config from './config.js?v=1.2.33';
-import { enableInlineTextEditing as enableTextEditing, createCustomTextElement, openColorPicker, convertToRgb } from './common.js?v=1.2.33';
-import { TextFormatPopover } from '../interfacemodules/textformat.js?v=1.2.33';
+import metromap from './classes/metromap.js?v=1.2.35';
+import MetromapImportExport from './classes/importexport.js?v=1.2.35';
+import stateManager from './classes/stateManager.js?v=1.2.35';
+import * as helpers from './common.js?v=1.2.35';
+import * as config from './config.js?v=1.2.35';
+import { enableInlineTextEditing as enableTextEditing, createCustomTextElement, openColorPicker, convertToRgb } from './common.js?v=1.2.35';
+import { TextFormatPopover } from '../interfacemodules/textformat.js?v=1.2.35';
 
 /**
  * @class
@@ -94,6 +94,7 @@ export default class MetroMapDesigner {
     _drawSnapshotPushed = false; // Whether starting the current line pushed an undo snapshot
     _pointerSnapshotTracked = false; // Whether the current press is a move-tool press to settle on release
     _pointerSnapshotPushed = false; // Whether that press pushed an undo snapshot
+    _pointerMovedNothing = false;   // Whether that press dragged a line back to where it was
     _pointerRedoBackup = null; // Redo stack from before that press, restored if nothing changed
 
     // Pointer interaction state (single unified path for mouse, touch and pen).
@@ -190,7 +191,11 @@ export default class MetroMapDesigner {
       // View-only mode (shared links): render without any editing interaction.
       // Pan/zoom lives on the scroll wrapper (canvasgestures.js), not on the SVG,
       // so skipping these listeners disables editing but keeps navigation.
-      if (config.applicationConfig.viewOnly) return;
+      if (config.applicationConfig.viewOnly) {
+        this.container.addEventListener("click", this.suppressEmptyLinkClick);
+        this.container.addEventListener("auxclick", this.suppressEmptyLinkClick); // middle click: new tab
+        return;
+      }
 
       // Remove existing event listeners first to prevent memory leaks
       this.removeMapEventListeners();
@@ -1108,6 +1113,7 @@ export default class MetroMapDesigner {
       this.pointerDownTarget = e.target;
       this.pointerDownTime = Date.now();
       this.pointerMoved = false;
+      this._pointerMovedNothing = false;
 
       // Metroline drawing is tap- or drag-driven, resolved in
       // pointerMoveCanvas (drag-draw) and pointerUpCanvas (tap)
@@ -1261,23 +1267,13 @@ export default class MetroMapDesigner {
             break;
           }
 
-          /*
-          if (this.selectedTool === "moveTool" && isMetroline(selectedElement)) {
-            // Start moving a metroline
-
-            // Find the line we are moving
-            const line = this.map.getMetrolineWithId(selectedElement.getAttribute('metrolineid'));
-
-            // Check if we found a line
-            if(!line) throw new Error('Moving metroline: but corresponding line not found? '+ selectedElement);
-
-            // Select it and prepare to move it
-            this.map.selectMetroline(line);
-            this.map.prepareMoveMetroline(this.mousePosition);
-            this.draggingMetroline = true;
+          if (isMetroline(selectedElement)) {
+            // The text tool leaves lines alone
+            if (this.selectedTool === "moveTool") {
+              this.draggingMetroline = this.map.prepareMoveLineSegment(selectedElement, this.mousePosition);
+            }
             break;
           }
-            */
 
           // If neither station nor polyline, move a canvas element
           this.map.prepareMoveCanvasElement(selectedElement, this.mousePosition);
@@ -1332,6 +1328,17 @@ export default class MetroMapDesigner {
       if (e.target.tagName === "a" || e.target.closest("a")) {
         e.preventDefault();
       }
+    };
+
+    /**
+     * On a view-only map, station links work. A station without a link has an empty `href`, which would open the
+     * `<base href>` of the page.
+     *
+     * @param {MouseEvent} e - The click.
+     */
+    suppressEmptyLinkClick = (e) => {
+      const link = e.target.closest("a");
+      if (link && !link.getAttribute("xlink:href")?.trim()) e.preventDefault();
     };
 
     /**
@@ -1443,7 +1450,7 @@ export default class MetroMapDesigner {
       // What to do?
       if (this.draggingElement) this.map.moveCanvasElement(this.mousePosition);
       if (this.draggingStation) this.map.moveStation(this.mousePosition);
-      if (this.draggingMetroline) this.map.moveMetroline(this.mousePosition);
+      if (this.draggingMetroline && this.pointerMoved) this.map.moveLineSegment(this.mousePosition);
       if (this.drawingLine) this.map.drawMetroline(this.mousePosition);
       if (this.scalingImage && this.currentResizeHandle) this.resizeImageWithHandle(this.mousePosition);
       if (this.movingImage) this.moveImage(this.mousePosition);
@@ -1754,10 +1761,13 @@ export default class MetroMapDesigner {
         this.draggingElement = false;
       }
       if (this.draggingMetroline && this.map) {
-        this.map.endMoveMetroline(this.mousePosition);
+        // Movements are throttled: the last one before the release may have been skipped
+        if (this.pointerMoved) this.map.moveLineSegment(this.mousePosition);
+        this._pointerMovedNothing = this.map.endMoveLineSegment();
         this.draggingMetroline = false;
       }
       if (this.draggingStation && this.map) {
+        if (this.pointerMoved) this.map.moveStation(this.mousePosition);
         this.map.endMoveStation(this.mousePosition);
         this.draggingStation = false;
       }
@@ -1832,13 +1842,16 @@ export default class MetroMapDesigner {
       if (this._pointerSnapshotTracked && stateManager && this.map) {
         // Pushed: drop the snapshot if the map still equals it. Not pushed (an
         // identical one was already on top): only the redo stack needs restoring.
-        const unchanged = this._pointerSnapshotPushed
+        // A line dragged there and back counts as unchanged, even if its stations are written a little differently.
+        if (this._pointerMovedNothing && this._pointerSnapshotPushed) stateManager.stateStack.pop();
+        const unchanged = this._pointerMovedNothing || (this._pointerSnapshotPushed
           ? stateManager.discardIfUnchanged(this.map)
-          : stateManager.stateStack[stateManager.stateStack.length - 1] === this.map.getCanvasContent();
+          : stateManager.stateStack[stateManager.stateStack.length - 1] === this.map.getCanvasContent());
         if (unchanged && this._pointerRedoBackup) {
           stateManager.redoStack = this._pointerRedoBackup;
         }
       }
+      this._pointerMovedNothing = false;
       this._pointerSnapshotTracked = false;
       this._pointerSnapshotPushed = false;
       this._pointerRedoBackup = null;

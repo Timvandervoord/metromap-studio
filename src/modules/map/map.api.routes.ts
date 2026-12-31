@@ -70,12 +70,27 @@ function mapBytes(content: string, thumbnail?: string | null): number {
 /**
  * Error text for a refused save.
  * @param quota - Quota in bytes
- * @returns Message telling the user how to get space back
+ * @returns Response body telling the user how to get space back; the editor translates `code`
  */
-function quotaMessage(quota: number): string {
+function quotaError(quota: number) {
   const gb = quota / 1024 ** 3;
   const size = gb >= 1 ? `${Number(gb.toFixed(1))} GB` : `${Math.round(quota / 1024 ** 2)} MB`;
-  return `Storage quota reached (${size}). Delete maps or remove large images, then try again.`;
+  return {
+    error: `Storage quota reached (${size}). Delete maps or remove large images, then try again.`,
+    code: 'storage_quota',
+    params: { size },
+  };
+}
+
+/**
+ * Response body for map data the schema refuses.
+ *
+ * @param error - The validation error
+ * @returns English text; with a code when the content is over the limit, so the editor can say what to do
+ */
+function invalidMapError(error: z.ZodError) {
+  const isTooLarge = error.issues.some((issue) => issue.code === 'too_big' && issue.path[0] === 'content');
+  return { error: 'Invalid data', ...(isTooLarge && { code: 'too_large' }) };
 }
 
 /**
@@ -161,7 +176,7 @@ async function loadAuthorizedMap(req: Request, res: Response) {
     map.organizationId !== res.locals.organization!.id ||
     (map.ownerId !== user?.id && user?.role !== 'ADMIN')
   ) {
-    res.status(404).json({ error: 'Map not found' });
+    res.status(404).json({ error: 'Map not found', code: 'map_not_found' });
     return null;
   }
 
@@ -196,7 +211,7 @@ mapApiRoutes.get('/', async (req: Request, res: Response) => {
 mapApiRoutes.post('/', async (req: Request, res: Response) => {
   const result = createMapSchema.safeParse(req.body);
   if (!result.success) {
-    res.status(400).json({ error: 'Invalid data' });
+    res.status(400).json(invalidMapError(result.error));
     return;
   }
 
@@ -208,14 +223,18 @@ mapApiRoutes.post('/', async (req: Request, res: Response) => {
   const maxMaps = typeof orgConfig?.maxMapsPerUser === 'number' ? orgConfig.maxMapsPerUser : 250;
   const currentCount = await MapService.getUserMapCount(userId, orgId);
   if (currentCount >= maxMaps) {
-    res.status(403).json({ error: `Map limit reached (${maxMaps}). Delete existing maps or contact your administrator.` });
+    res.status(403).json({
+      error: `Map limit reached (${maxMaps}). Delete existing maps or contact your administrator.`,
+      code: 'map_limit',
+      params: { max: maxMaps },
+    });
     return;
   }
 
   const quota = storageQuotaBytes(orgConfig);
   const used = await MapService.getUserStorageBytes(userId);
   if (used + mapBytes(result.data.content, result.data.thumbnail) > quota) {
-    res.status(403).json({ error: quotaMessage(quota) });
+    res.status(403).json(quotaError(quota));
     return;
   }
 
@@ -262,7 +281,7 @@ mapApiRoutes.put('/:id', async (req: Request, res: Response) => {
 
   const result = updateMapSchema.safeParse(req.body);
   if (!result.success) {
-    res.status(400).json({ error: 'Invalid data' });
+    res.status(400).json(invalidMapError(result.error));
     return;
   }
 
@@ -274,7 +293,7 @@ mapApiRoutes.put('/:id', async (req: Request, res: Response) => {
       const quota = storageQuotaBytes(res.locals.orgConfig);
       const others = await MapService.getUserStorageBytes(map.ownerId, map.id);
       if (others + after > quota) {
-        res.status(403).json({ error: quotaMessage(quota) });
+        res.status(403).json(quotaError(quota));
         return;
       }
     }
@@ -285,7 +304,7 @@ mapApiRoutes.put('/:id', async (req: Request, res: Response) => {
     res.json(updated);
   } catch (err) {
     if (!isRecordGone(err)) throw err;
-    res.status(404).json({ error: 'Map not found' });
+    res.status(404).json({ error: 'Map not found', code: 'map_not_found' });
   }
 });
 
@@ -332,6 +351,6 @@ mapApiRoutes.post('/:id/share', async (req: Request, res: Response) => {
     res.json({ shareCode: updated.shareCode });
   } catch (err) {
     if (!isRecordGone(err)) throw err;
-    res.status(404).json({ error: 'Map not found' });
+    res.status(404).json({ error: 'Map not found', code: 'map_not_found' });
   }
 });

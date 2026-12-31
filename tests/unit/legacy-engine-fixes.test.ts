@@ -1,7 +1,7 @@
 /**
  * Unit tests for the legacy-engine review fixes (2026-12-17): legend labels on
- * import, editor overlays in exports/snapshots, palette restore, connection
- * stations at zoom, no-op undo steps and erasing the last line.
+ * import, editor overlays in exports/snapshots, palette restore,
+ * no-op undo steps and erasing the last line.
  *
  * The engine modules touch `document` at module scope, so a jsdom document is
  * installed before the dynamic imports (a static import would be hoisted above it).
@@ -12,15 +12,8 @@ import { describe, it, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 
-type Rect = { x: number; y: number; width: number; height: number };
-
 let helpers: {
   mergeColorsIntoPalette(palette: string[], colors: unknown[]): number;
-  clientRectToSvgUnits(
-    rect: Rect,
-    ctm: { a: number; d: number; e: number; f: number } | null,
-    svgRect: { x: number; y: number },
-  ): Rect;
   initialImagePosition(cw: number, ch: number, iw: number, ih: number): { x: number; y: number };
 };
 let StateManager: new (size?: number) => {
@@ -181,28 +174,6 @@ describe('palette restore after reload (L3)', () => {
     const palette: string[] = [];
     helpers.mergeColorsIntoPalette(palette, ['rgb(1,2,3)', 'rgb(1, 2, 3)', 'not-a-color', null, undefined]);
     assert.deepEqual(palette, ['rgb(1, 2, 3)']);
-  });
-});
-
-describe('connection station box in SVG units (L4)', () => {
-  const svgRect = { x: 100, y: 50 };
-
-  it('is unchanged at 100% zoom', () => {
-    const rect = { x: 300, y: 250, width: 40, height: 10 };
-    const ctm = { a: 1, d: 1, e: 100, f: 50 };
-    assert.deepEqual(helpers.clientRectToSvgUnits(rect, ctm, svgRect), { x: 200, y: 200, width: 40, height: 10 });
-  });
-
-  it('maps a 150% zoomed box back onto the same SVG position and size', () => {
-    // The same station at (200, 200) size 40×10, seen through a 1.5× CSS scale
-    const rect = { x: 100 + 200 * 1.5, y: 50 + 200 * 1.5, width: 60, height: 15 };
-    const ctm = { a: 1.5, d: 1.5, e: 100, f: 50 };
-    assert.deepEqual(helpers.clientRectToSvgUnits(rect, ctm, svgRect), { x: 200, y: 200, width: 40, height: 10 });
-  });
-
-  it('falls back to the old unscaled formula without a CTM', () => {
-    const rect = { x: 300, y: 250, width: 40, height: 10 };
-    assert.deepEqual(helpers.clientRectToSvgUnits(rect, null, svgRect), { x: 200, y: 200, width: 40, height: 10 });
   });
 });
 

@@ -40,7 +40,7 @@
 
   <!-- Legacy engine (registers window.MetroMapEngine + attaches exports to window) -->
   <script type="module" nonce="<%= cspNonce %>">
-    import * as application from "/frontend/sources/application.js?v=1.2.33";
+    import * as application from "/frontend/sources/application.js?v=1.2.35";
     // Attach all exported functions to window for inline onclick handlers
     Object.entries(application).forEach(([key, value]) => {
       if (typeof value === 'function') {
@@ -50,6 +50,6 @@
   </script>
 
   <!-- Orchestrator (handles Save/Share + calls MetroMapEngine.mount) -->
-  <script type="module" src="/js/map-orchestrator.js?v=1.2.33"></script>
+  <script type="module" src="/js/map-orchestrator.js?v=1.2.35"></script>
 </body>
 </html>

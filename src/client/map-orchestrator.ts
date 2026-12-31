@@ -46,12 +46,75 @@ declare const i18next: any;
  *
  * @param key - Locale key, e.g. `'i18n_feedback_sent'`.
  * @param fallback - Text to use when no translation is available.
+ * @param params - Values for the `{{name}}` placeholders of the translation.
  * @returns The translated string, or `fallback`.
  */
-function t(key: string, fallback: string): string {
+function t(key: string, fallback: string, params?: Record<string, string | number>): string {
   if (typeof i18next === 'undefined' || !i18next.isInitialized) return fallback;
-  const translated = i18next.t(key);
+  // Not escaped: every caller sets the result as text, never as HTML
+  const translated = i18next.t(key, { ...params, interpolation: { escapeValue: false } });
   return translated && translated !== key ? translated : fallback;
+}
+
+/** Error body of the API: English text, plus a code the editor can translate. */
+interface ApiError {
+  error?: string;
+  code?: string;
+  params?: Record<string, string | number>;
+}
+
+/**
+ * The text for a failed request in the language of the interface. An error without a code keeps its English reason, because
+ * the general text alone would not tell what is wrong.
+ *
+ * @param status - HTTP status; 429 can come from a general limiter without a code.
+ * @param data - Response body.
+ * @param key - Locale key for an error without a code.
+ * @param fallback - Text while no translation is available.
+ */
+function apiErrorText(status: number, data: ApiError, key: string, fallback: string): string {
+  const text = data.error || fallback;
+  if (data.code) return t(`i18n_error_${data.code}`, text, data.params);
+  if (status === 413) return t('i18n_error_too_large', text);
+  if (status === 429) return t('i18n_error_too_many_requests', text);
+  return data.error ? `${t(key, fallback)} (${data.error})` : t(key, fallback);
+}
+
+/** Shows why a request was refused; the body can be something else than JSON, for example from a proxy. */
+async function showApiError(response: Response, key: string, fallback: string): Promise<void> {
+  const data: ApiError = await response.json().catch(() => ({}));
+  showToast(apiErrorText(response.status, data, key, fallback), 'error');
+}
+
+/** A number of maps in words. */
+function mapCount(count: number): string {
+  return count === 1 ? t('i18n_map_count_one', '1 map') : t('i18n_map_count_other', `${count} maps`, { count });
+}
+
+/** A date in the notation of the interface language. */
+function formatDate(date: string): string {
+  const language = typeof i18next === 'undefined' ? undefined : i18next.language;
+  return new Date(date).toLocaleDateString(language || undefined);
+}
+
+/**
+ * Shows a dialog, also on top of another one. The dialog below takes the focus back while this one opens, so Escape
+ * would close the wrong one.
+ *
+ * @param element - The dialog.
+ * @returns Its Bootstrap instance.
+ */
+function showDialog(element: HTMLElement) {
+  const below = document.querySelector<HTMLElement>('.modal.show');
+  const modal = bootstrap.Modal.getOrCreateInstance(element);
+  element.addEventListener('shown.bs.modal', () => {
+    element.querySelector<HTMLElement>('[data-bs-dismiss="modal"]')?.focus();
+  }, { once: true });
+  element.addEventListener('hidden.bs.modal', () => {
+    if (below?.classList.contains('show')) below.focus();
+  }, { once: true });
+  modal.show();
+  return modal;
 }
 
 // ============================================================
@@ -87,10 +150,10 @@ function mapsBase(): string {
  * Show a toast notification using the Toastify library.
  *
  * @param text - Message to display.
- * @param type - Visual style: green for success, red for error, blue for info.
+ * @param type - Visual style; the colours come from design-system.css.
  */
 function showToast(text: string, type: 'success' | 'error' | 'info' = 'info'): void {
-  const bgMap = { success: '#198754', error: '#dc3545', info: '#0d6efd' };
+  const className = `mm-toast mm-toast-${type}`;
   const duration = type === 'error' ? 8000 : 3000;
 
   // Toastify comes from a CDN. When it did not load (network, SRI mismatch),
@@ -98,15 +161,9 @@ function showToast(text: string, type: 'success' | 'error' | 'info' = 'info'): v
   // banner instead so the user still gets the message.
   if (typeof Toastify === 'undefined') {
     const toast = document.createElement('div');
-    toast.className = 'mm-fallback-toast';
-    toast.setAttribute('role', 'status');
+    toast.className = `mm-fallback-toast ${className}`;
+    toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
     toast.textContent = text;
-    Object.assign(toast.style, {
-      position: 'fixed', top: '16px', left: '50%', transform: 'translateX(-50%)',
-      zIndex: '2147483647', maxWidth: '90vw', padding: '12px 20px', borderRadius: '6px',
-      background: bgMap[type], color: '#fff', font: '14px/1.4 system-ui, sans-serif',
-      boxShadow: '0 4px 12px rgba(0,0,0,.2)',
-    });
     document.body.appendChild(toast);
     setTimeout(() => toast.remove(), duration);
     return;
@@ -117,7 +174,8 @@ function showToast(text: string, type: 'success' | 'error' | 'info' = 'info'): v
     duration,
     gravity: 'top',
     position: 'center',
-    style: { background: bgMap[type] },
+    className,
+    ariaLive: type === 'error' ? 'assertive' : 'polite',
     stopOnFocus: true,
   }).showToast();
 }
@@ -182,7 +240,7 @@ function showSaveModal(
     const onConfirm = () => {
       const title = titleInput.value.trim();
       if (!title) {
-        errorEl.textContent = 'Title is required.';
+        errorEl.textContent = t('i18n_save_title_required', 'Title is required.');
         errorEl.classList.remove('d-none');
         return;
       }
@@ -332,7 +390,7 @@ async function saveMap(): Promise<void> {
   // Get data from the legacy engine
   const engine = window.MetroMapEngine;
   if (!engine || !engine.isReady()) {
-    showToast('Editor is not ready yet.', 'error');
+    showToast(t('i18n_editor_not_ready', 'Editor is not ready yet.'), 'error');
     return;
   }
 
@@ -374,8 +432,8 @@ async function saveMap(): Promise<void> {
     }
 
     if (!response.ok) {
-      const err = await response.json();
-      throw new Error(err.error || 'Save failed');
+      await showApiError(response, 'i18n_save_failed', 'Saving failed.');
+      return;
     }
 
     const data = await response.json();
@@ -386,10 +444,10 @@ async function saveMap(): Promise<void> {
       history.replaceState(null, '', `${mapsBase()}/${data.id}/edit`);
     }
 
-    showToast('Map saved successfully!', 'success');
+    showToast(t('i18n_save_done', 'Map saved'), 'success');
   } catch (err) {
     console.error('Save failed:', err);
-    showToast(`Save failed: ${(err as Error).message}`, 'error');
+    showToast(t('i18n_save_failed', 'Saving failed.'), 'error');
   }
 }
 
@@ -411,7 +469,7 @@ async function shareMap(): Promise<void> {
   }
 
   if (!mapId) {
-    showToast('Save the map first before sharing.', 'info');
+    showToast(t('i18n_share_save_first', 'Save the map first before sharing.'), 'info');
     return;
   }
 
@@ -421,7 +479,10 @@ async function shareMap(): Promise<void> {
       headers: { 'X-CSRF-Token': csrfToken },
     });
 
-    if (!response.ok) throw new Error('Share failed');
+    if (!response.ok) {
+      await showApiError(response, 'i18n_share_failed', 'Failed to generate share link.');
+      return;
+    }
 
     const data = await response.json();
     // Shared links are global (no org prefix)
@@ -437,7 +498,7 @@ async function shareMap(): Promise<void> {
     }
   } catch (err) {
     console.error('Share failed:', err);
-    showToast('Failed to generate share link.', 'error');
+    showToast(t('i18n_share_failed', 'Failed to generate share link.'), 'error');
   }
 }
 
@@ -526,29 +587,37 @@ async function loadDashboardMaps(): Promise<void> {
     const response = await fetch(`${apiBase()}/maps`, {
       headers: { 'X-CSRF-Token': window.__CSRF_TOKEN__ },
     });
-    if (!response.ok) throw new Error('Failed to load maps');
+    if (!response.ok) {
+      loadingEl?.classList.add('d-none');
+      await showApiError(response, 'i18n_dashboard_failed', 'Failed to load your maps');
+      return;
+    }
 
     const maps: DashboardMap[] = await response.json();
     loadingEl?.classList.add('d-none');
 
     if (maps.length === 0) {
       emptyEl?.classList.remove('d-none');
-      if (countEl) countEl.textContent = '0 maps';
+      if (countEl) countEl.textContent = mapCount(0);
       return;
     }
 
-    if (countEl) countEl.textContent = `${maps.length} map${maps.length !== 1 ? 's' : ''}`;
+    if (countEl) countEl.textContent = mapCount(maps.length);
 
     const currentMapId = window.__MAP_ID__;
     const mBase = mapsBase();
 
     maps.forEach((map) => {
       const card = document.createElement('div');
-      card.className = 'card shadow-sm dashboard-map-card';
+      card.className = 'card dashboard-map-card';
       card.dataset.mapId = map.id;
 
-      const updated = new Date(map.updatedAt).toLocaleDateString();
-      const isActive = currentMapId === map.id;
+      const updated = formatDate(map.updatedAt);
+      // The map that is open now
+      if (currentMapId === map.id) {
+        card.classList.add('is-open');
+        card.setAttribute('aria-current', 'true');
+      }
       const safeId = escapeHtml(map.id);
 
       const thumbnailHtml = map.thumbnail
@@ -560,25 +629,25 @@ async function loadDashboardMaps(): Promise<void> {
            </a>`
         : `<a href="${mBase}/${safeId}/edit" class="text-decoration-none">
              <div class="card-img-top dashboard-thumbnail-placeholder d-flex align-items-center justify-content-center bg-light">
-               <i class="fas fa-subway fa-2x text-muted"></i>
+               <i class="bi bi-bezier2 fs-4 text-muted"></i>
              </div>
            </a>`;
 
       card.innerHTML = `
         ${thumbnailHtml}
-        <div class="card-body p-2">
-          <div class="fw-semibold small text-truncate ${isActive ? 'text-primary' : ''}">${escapeHtml(map.title)}</div>
-          <div class="text-muted" style="font-size: 0.75rem;">
-            ${map.isPublic ? '<i class="fas fa-globe me-1"></i>' : '<i class="fas fa-lock me-1"></i>'}
+        <div class="card-body p-3">
+          <div class="fw-semibold text-truncate">${escapeHtml(map.title)}</div>
+          <div class="text-muted">
+            ${map.isPublic ? '<i class="bi bi-globe me-1"></i>' : '<i class="bi bi-lock me-1"></i>'}
             ${escapeHtml(updated)}
           </div>
-          <div class="d-flex gap-1 mt-1">
+          <div class="d-flex gap-2 mt-2">
             <a href="${mBase}/${safeId}/edit" class="btn btn-sm btn-outline-primary btn-load-map flex-grow-1" title="Edit">
-              <i class="bi bi-pencil-fill me-1"></i><span class="i18n_dashboard_edit">Edit</span>
+              <span class="i18n_dashboard_edit">Edit</span>
             </a>
             <button class="btn btn-sm btn-outline-danger btn-delete-map"
               data-map-id="${safeId}" data-map-title="${escapeHtml(map.title)}" title="Delete">
-              <i class="bi bi-trash-fill"></i>
+              <i class="bi bi-trash"></i>
             </button>
           </div>
         </div>
@@ -618,8 +687,7 @@ async function loadDashboardMaps(): Promise<void> {
         const confirmBtn = document.getElementById('confirmDeleteMapBtn');
         if (!deleteModal || !confirmBtn) return;
 
-        const bsModal = new bootstrap.Modal(deleteModal);
-        bsModal.show();
+        const bsModal = showDialog(deleteModal);
 
         // Replace listener to avoid stacking
         const newConfirmBtn = confirmBtn.cloneNode(true) as HTMLElement;
@@ -633,16 +701,16 @@ async function loadDashboardMaps(): Promise<void> {
           });
           if (res.ok) {
             el.closest('.dashboard-map-card')?.remove();
-            showToast('Map deleted', 'success');
+            showToast(t('i18n_delete_done', 'Map deleted'), 'success');
             const remaining = listContainer.querySelectorAll('.dashboard-map-card').length;
-            if (countEl) countEl.textContent = `${remaining} map${remaining !== 1 ? 's' : ''}`;
+            if (countEl) countEl.textContent = mapCount(remaining);
             if (remaining === 0) emptyEl?.classList.remove('d-none');
             if (window.__MAP_ID__ === id) {
               window.__MAP_ID__ = undefined;
               history.replaceState(null, '', `${mapsBase()}/new`);
             }
           } else {
-            showToast('Failed to delete map', 'error');
+            await showApiError(res, 'i18n_delete_failed', 'Failed to delete map');
           }
         });
       });
@@ -650,7 +718,7 @@ async function loadDashboardMaps(): Promise<void> {
   } catch (err) {
     loadingEl?.classList.add('d-none');
     console.error('Failed to load dashboard:', err);
-    showToast('Failed to load your maps', 'error');
+    showToast(t('i18n_dashboard_failed', 'Failed to load your maps'), 'error');
   }
 }
 
@@ -709,8 +777,7 @@ function confirmUnsavedChanges(onConfirm: () => void): void {
     return;
   }
 
-  const bsModal = new bootstrap.Modal(modalEl);
-  bsModal.show();
+  const bsModal = showDialog(modalEl);
 
   // Replace listener to avoid stacking (same pattern as delete modal)
   const newBtn = confirmBtn.cloneNode(true) as HTMLElement;
@@ -743,7 +810,7 @@ async function submitLoginEmail(): Promise<void> {
 
   loginEmail = emailInput.value.trim();
   if (!loginEmail) {
-    errorEl.textContent = 'Please enter your email address.';
+    errorEl.textContent = t('i18n_error_invalid_email', 'Please enter your email address.');
     errorEl.classList.remove('d-none');
     return;
   }
@@ -766,7 +833,7 @@ async function submitLoginEmail(): Promise<void> {
 
     const data = await res.json();
     if (!res.ok) {
-      errorEl.textContent = data.error || 'Failed to send code.';
+      errorEl.textContent = apiErrorText(res.status, data, 'i18n_error_send_code', 'Failed to send code.');
       errorEl.classList.remove('d-none');
       resetTurnstile();
       return;
@@ -778,7 +845,7 @@ async function submitLoginEmail(): Promise<void> {
     document.getElementById('login-sent-email')!.textContent = loginEmail;
     (document.getElementById('login-code') as HTMLInputElement).focus();
   } catch {
-    errorEl.textContent = 'Network error. Please try again.';
+    errorEl.textContent = t('i18n_error_network', 'Network error. Please try again.');
     errorEl.classList.remove('d-none');
   } finally {
     submitBtn.disabled = false;
@@ -799,7 +866,7 @@ async function submitLoginCode(): Promise<void> {
 
   const code = codeInput.value.trim();
   if (code.length !== 6) {
-    errorEl.textContent = 'Please enter the 6-digit code.';
+    errorEl.textContent = t('i18n_login_code_required', 'Please enter the 6-digit code.');
     errorEl.classList.remove('d-none');
     return;
   }
@@ -819,7 +886,7 @@ async function submitLoginCode(): Promise<void> {
 
     const data = await res.json();
     if (!res.ok) {
-      errorEl.textContent = data.error || 'Verification failed.';
+      errorEl.textContent = apiErrorText(res.status, data, 'i18n_login_failed', 'Login failed.');
       errorEl.classList.remove('d-none');
       submitBtn.disabled = false;
       return;
@@ -836,9 +903,9 @@ async function submitLoginCode(): Promise<void> {
     const modalEl = document.getElementById('loginModal');
     if (modalEl) bootstrap.Modal.getInstance(modalEl)?.hide();
 
-    showToast('Logged in successfully!', 'success');
+    showToast(t('i18n_login_done', 'Logged in'), 'success');
   } catch {
-    errorEl.textContent = 'Network error. Please try again.';
+    errorEl.textContent = t('i18n_error_network', 'Network error. Please try again.');
     errorEl.classList.remove('d-none');
     submitBtn.disabled = false;
   }
@@ -1009,7 +1076,7 @@ async function submitFeedback(): Promise<void> {
     if (!res.ok) {
       showError(res.status === 429
         ? t('i18n_feedback_rate_limited', 'Te veel inzendingen. Probeer het later opnieuw.')
-        : data.error || t('i18n_feedback_error', 'Versturen mislukt. Probeer het opnieuw.'));
+        : apiErrorText(res.status, data, 'i18n_feedback_error', 'Versturen mislukt. Probeer het opnieuw.'));
       resetFeedbackTurnstile();
       return;
     }
@@ -1063,7 +1130,7 @@ async function loadWelcomeScreen(): Promise<void> {
       const note = data.releaseNote;
       const items = JSON.parse(note.items);
       document.getElementById('welcome-version-badge')!.textContent = `v${note.version}`;
-      document.getElementById('welcome-date')!.textContent = new Date(note.date).toLocaleDateString();
+      document.getElementById('welcome-date')!.textContent = formatDate(note.date);
       const list = document.getElementById('welcome-items-list')!;
       list.textContent = '';
       const typeClassMap: Record<string, string> = {
@@ -1109,20 +1176,18 @@ async function loadWelcomeScreen(): Promise<void> {
 
         const title = document.createElement('h3');
         title.className = 'h6 mb-1 text-truncate';
-        title.style.fontSize = '0.9rem';
         title.textContent = map.title;
         card.appendChild(title);
 
         const date = document.createElement('p');
         date.className = 'small text-muted mb-0';
-        date.style.fontSize = '0.75rem';
-        date.textContent = new Date(map.updatedAt).toLocaleDateString();
+        date.textContent = formatDate(map.updatedAt);
         card.appendChild(date);
 
         recentGrid!.appendChild(card);
       });
-    } else {
-      if (noMapsState) noMapsState.style.display = 'block';
+    } else if (user && noMapsState) {
+      noMapsState.style.display = 'block';
     }
     // Apply i18n translations to dynamically rendered content
     if (window.updatePageContentWithi18n) window.updatePageContentWithi18n();
@@ -1185,7 +1250,7 @@ async function init(): Promise<void> {
     }
   } catch (err) {
     console.error('[Orchestrator] Failed to initialize engine:', err);
-    showToast('Failed to load the map editor. Please refresh.', 'error');
+    showToast(t('i18n_editor_failed', 'Failed to load the map editor. Please refresh.'), 'error');
     return;
   }
 

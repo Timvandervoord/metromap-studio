@@ -1,7 +1,11 @@
   </main>
-  <footer class="bg-light text-center text-muted py-3 mt-auto">
-    <div class="container">
-      <small>&copy; <%= new Date().getFullYear() %> MetroMap Design Studio &middot; <a class="text-muted" href="<%= locals.sourceUrl %>">Source code</a> (AGPL-3.0)</small>
+  <footer class="app-footer">
+    <div>
+      <small>&copy; <%= new Date().getFullYear() %> MetroMap Design Studio &middot; <a href="<%= locals.sourceUrl %>">Source code</a> (AGPL-3.0)</small>
+      <%# On an admin page `organization` is the one being edited %>
+      <% if (!locals.activeTab && locals.organization && !organization.isDefault) { %>
+      <br><small>Made with Metromap, a tool by Mind the Skills Gap</small>
+      <% } %>
     </div>
   </footer>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"

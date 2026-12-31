@@ -3,8 +3,8 @@
  * serialization/deserialization with validation, SVG extraction, PNG conversion
  * via canvas rendering, share link generation, and remote content retrieval.
  */
-import * as config from '../config.js?v=1.2.33';
-import { sanitizeMapContent } from '../common.js?v=1.2.33';
+import * as config from '../config.js?v=1.2.35';
+import { sanitizeMapContent } from '../common.js?v=1.2.35';
 
 /**
  * Cache of fetched Google Fonts CSS with embedded base64 woff2 data.
@@ -371,11 +371,14 @@ export default class MetromapImportExport {
       errors.push("The map must have valid 'dimensions' with 'width' and 'height'.");
     }
 
-    // If the map has no stations and no metrolines, it's considered an empty map and valid
+    // An exported empty map has a size and an empty list of lines. Anything else without
+    // stations and lines is not a map, and importing it would replace the user's drawing.
     const hasStations = Array.isArray(map.stations) && map.stations.length > 0;
     const hasMetrolines = Array.isArray(map.metroLines) && map.metroLines.length > 0;
+    const hasDimensions = typeof map.dimensions?.width === "number" && typeof map.dimensions?.height === "number";
     if (!hasStations && !hasMetrolines) {
-      return true; // Empty map is valid
+      if (hasDimensions && Array.isArray(map.metroLines)) return true;
+      throw new Error("The file does not contain a metro map.");
     }
 
     // Validate metrolines if stations are present

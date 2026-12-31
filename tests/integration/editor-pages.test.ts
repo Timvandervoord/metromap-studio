@@ -43,6 +43,18 @@ describe('Editor Pages & Thumbnails', () => {
     });
   });
 
+  describe('brand of Mind the Skills Gap', () => {
+    for (const page of ['maps/new', 'auth/login']) {
+      it(`shows the brand bar in our own environment only: ${page}`, async () => {
+        const own = await (await new TestClient(baseUrl).get(`/public/${page}`)).text();
+        assert.ok(own.includes('class="brand-bar'));
+        const other = await (await new TestClient(baseUrl).get(`/test-org/${page}`)).text();
+        assert.ok(!other.includes('class="brand-bar') && !other.includes('class="brand-mark"'));
+        assert.match(other, /(Made with|Gemaakt met) Metromap/);
+      });
+    }
+  });
+
   describe('GET /:orgSlug/maps/:id/edit', () => {
     it('renders editor for own map', async () => {
       const res = await alice.get(`/test-org/maps/${ids.aliceMap1}/edit`);

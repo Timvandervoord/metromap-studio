@@ -3,8 +3,8 @@
  * SVG legend that displays line colors, names, and target groups. Handles
  * dynamic adding, removing, resizing, and repositioning of legend items.
  */
-import * as helpers from '../common.js?v=1.2.33';
-import * as config from '../config.js?v=1.2.33';
+import * as helpers from '../common.js?v=1.2.35';
+import * as config from '../config.js?v=1.2.35';
 
 /**
  * Class representing the legend of a metro map.

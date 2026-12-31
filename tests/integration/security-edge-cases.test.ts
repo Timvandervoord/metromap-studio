@@ -292,6 +292,16 @@ describe('Security — Edge Cases', () => {
       await assertJsonError(res, 413, /too large/);
     });
 
+    it('map between the content limit and the body limit → 400 with the code for too large', async () => {
+      const res = await alice.postJson(
+        '/test-org/api/maps',
+        { title: 'Too Big', content: JSON.stringify({ data: 'x'.repeat(25_000_001) }) },
+        { 'x-csrf-token': aliceCsrf },
+      );
+      assert.equal(res.status, 400);
+      assert.equal((await res.json() as { code?: string }).code, 'too_large');
+    });
+
     it('map over the 30 MB body limit → 413 JSON (shown as-is by the save toast)', async () => {
       const res = await alice.postJson(
         '/test-org/api/maps',

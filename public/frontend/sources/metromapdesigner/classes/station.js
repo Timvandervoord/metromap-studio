@@ -3,9 +3,9 @@
  * Manages position, name, type, shape, orientation, metroline associations,
  * SVG rendering with layered groups, and JSON serialization.
  */
-import * as helpers from '../common.js?v=1.2.33';
-import * as config from '../config.js?v=1.2.33';
-import { getTextFormatting, getTextFormattingFromAttributes } from '../../interfacemodules/textformat.js?v=1.2.33';
+import * as helpers from '../common.js?v=1.2.35';
+import * as config from '../config.js?v=1.2.35';
+import { getTextFormatting, getTextFormattingFromAttributes } from '../../interfacemodules/textformat.js?v=1.2.35';
 
 /**
  * Represents a station on a metro map.
@@ -134,7 +134,7 @@ export default class metromapStation {
         this.type = this.refSvg.querySelector("text.stationType")?.textContent ?? "";
         this.date = this.stationNameGroupLayer?.querySelector("tspan.stationDate")?.textContent ?? "";
         this.link = this.refSvg.querySelector("a.stationLink")?.getAttribute("xlink:href") ?? "";
-        this.externalUniqueID = this.refSvg.getAttribute("externalUniqueID") ?? this.externalUniqueID ?? "";
+        this.externalUniqueID = helpers.readExternalId(this.refSvg) ?? this.externalUniqueID ?? "";
 
         // Get X and Y values
         const transform = this.refSvg.getAttribute("transform");
@@ -613,7 +613,9 @@ export default class metromapStation {
             stationshapetype: this.shape,
             stationshapesize: this.size,
             metrolineid: this.metrolineid,
-            transform: "translate(" + this.x + "," + this.y + ")",
+            // Written exactly like updateSVG() does, or a move there and back leaves an empty undo step
+            externalUniqueID: this.externalUniqueID || "",
+            transform: `translate(${this.x || 0}, ${this.y || 0})`,
         });
 
         // ## STAGE 2 - creation clickable rectangle on top and create description

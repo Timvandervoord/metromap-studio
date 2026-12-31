@@ -1,7 +1,16 @@
-<!-- Island Navigation — floating glass panels over canvas -->
+<%# Our own environment shows the brand; that of another organization only a line in the menu. %>
+<% const isOwnOrg = !locals.organization || organization.isDefault; %>
+<!-- Island Navigation — floating over the canvas -->
 <nav class="app-navbar" id="mainNavbar" aria-label="Hoofdnavigatie" data-i18n-label="i18n_label_main_nav">
-  <!-- Left Island: Brand + Menu -->
-  <div class="nav-island" style="position: relative;">
+  <% if (isOwnOrg) { %>
+  <div class="brand-bar">
+    <%- include('brand-mark') %>
+    <span><span class="i18n_brand_by">van</span> <strong>Mind the Skills Gap</strong></span>
+  </div>
+  <% } %>
+
+  <!-- Left Island: Menu + Name -->
+  <div class="nav-island">
     <!-- Hamburger menu -->
     <button class="nav-island-btn" id="hamburgerMenuBtn"
       onclick="toolbar.toggleHamburgerMenu()"
@@ -9,9 +18,6 @@
       <i class="bi bi-list"></i>
     </button>
 
-    <span class="nav-island-btn text-primary">
-      <i class="bi bi-diagram-3-fill"></i>
-    </span>
     <span class="nav-island-title" id="appName" data-i18n-key="i18n_app_name">MetroMap Studio</span>
 
     <!-- Hamburger menu popover -->
@@ -57,10 +63,13 @@
         <button class="hamburger-lang-btn" type="button" data-lang="es" onclick="toolbar.selectLanguage('es')">ES</button>
       </div>
       <hr class="my-1">
-      <div class="text-center">
-        <small class="text-muted" id="appVersion"></small><br>
+      <div class="hamburger-menu-about">
+        <% if (!isOwnOrg) { %>
+        <div class="i18n_brand_made_with">Gemaakt met Metromap, een tool van Mind the Skills Gap</div>
+        <% } %>
+        <span id="appVersion"></span><br>
         <!-- AGPL section 13: every user, also on shared maps, is offered the source -->
-        <small><a class="text-muted" id="sourceLink" href="<%= sourceUrl %>" target="_blank" rel="noopener"><span class="i18n_nav_source">Broncode</span> (AGPL-3.0)</a></small>
+        <a class="text-muted" id="sourceLink" href="<%= sourceUrl %>" target="_blank" rel="noopener"><span class="i18n_nav_source">Broncode</span> (AGPL-3.0)</a>
       </div>
     </div>
 
@@ -74,39 +83,39 @@
   </div>
 
   <!-- Right Island: Actions -->
-  <div class="nav-island nav-island-spacious">
+  <div class="nav-island">
     <% if (!locals.readOnly) { %>
       <!-- Save -->
       <button class="nav-island-btn" id="btn-save" title="Opslaan" aria-label="Opslaan" data-i18n-label="i18n_nav_save">
-        <i class="bi bi-floppy-fill"></i>
+        <i class="bi bi-floppy"></i><span class="nav-label i18n_nav_save">Opslaan</span>
       </button>
 
       <!-- Share -->
       <button class="nav-island-btn" id="btn-share" title="Delen" aria-label="Delen" data-i18n-label="i18n_label_share">
-        <i class="bi bi-share-fill"></i>
+        <i class="bi bi-share"></i><span class="nav-label i18n_label_share">Delen</span>
       </button>
 
     <% } %>
 
     <% if (locals.readOnly && locals.copyUrl) { %>
       <!-- Edit a copy of this shared map (opens the editor without a map id) -->
-      <a class="btn btn-my-maps" id="btn-edit-copy" href="<%= copyUrl %>">
-        <i class="bi bi-copy me-1"></i><span class="i18n_share_edit_copy">Bewerk een kopie</span>
+      <a class="btn btn-primary" id="btn-edit-copy" href="<%= copyUrl %>">
+        <span class="i18n_share_edit_copy">Bewerk een kopie</span>
       </a>
 
-      <div class="vr mx-1 opacity-15"></div>
+      <div class="vr mx-1"></div>
     <% } %>
 
     <!-- Export dropdown -->
     <div class="dropdown">
       <button class="nav-island-btn dropdown-toggle" type="button" data-bs-toggle="dropdown"
         title="Exporteren" aria-label="Exporteren" data-i18n-label="i18n_label_export">
-        <i class="bi bi-download"></i>
+        <i class="bi bi-box-arrow-up"></i><span class="nav-label i18n_label_export">Exporteren</span>
       </button>
       <ul class="dropdown-menu dropdown-menu-end">
         <li>
           <button class="dropdown-item" type="button" onclick="exportFunctions.metroMapDownloadPNG(window.metromapApp)">
-            <i class="bi bi-file-earmark-image-fill me-2"></i><span id="i18n_downloadPNG"></span>
+            <i class="bi bi-file-earmark-image me-2"></i><span id="i18n_downloadPNG"></span>
           </button>
         </li>
         <li>
@@ -130,21 +139,21 @@
       data-i18n-key="i18n_tooltip_manual"
       data-bs-title="Handleiding openen"
       aria-label="Handleiding openen" data-i18n-label="i18n_tooltip_manual">
-      <i class="bi bi-question-circle"></i>
+      <i class="bi bi-question-circle"></i><span class="nav-label i18n_nav_help">Hulp</span>
     </button>
 
     <% if (!locals.readOnly) { %>
-    <div class="vr mx-1 opacity-15"></div>
+    <div class="vr mx-1"></div>
 
     <!-- My Maps button (shown after login) -->
-    <button class="btn btn-my-maps <%= locals.user ? '' : 'd-none' %>" id="btn-my-maps" type="button"
+    <button class="btn btn-secondary <%= locals.user ? '' : 'd-none' %>" id="btn-my-maps" type="button"
       data-bs-toggle="modal" data-bs-target="#dashboardModal">
-      <i class="bi bi-map-fill me-1"></i><span class="i18n_nav_my_maps">Mijn kaarten</span>
+      <span class="i18n_nav_my_maps">Mijn kaarten</span>
     </button>
 
     <!-- User avatar dropdown -->
     <div class="dropdown">
-      <button class="btn rounded-pill d-flex align-items-center gap-2 user-avatar-btn"
+      <button class="btn user-avatar-btn"
         type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Gebruikersmenu" data-i18n-label="i18n_label_user_menu">
         <div class="avatar-circle" id="avatar-circle-sm">
           <% if (locals.user) { %>
@@ -153,7 +162,7 @@
             <i class="bi bi-person-fill"></i>
           <% } %>
         </div>
-        <i class="bi bi-chevron-down text-dark" style="font-size: 10px;"></i>
+        <i class="bi bi-chevron-down"></i>
       </button>
 
       <div class="dropdown-menu dropdown-menu-end user-dropdown-card">
@@ -179,25 +188,25 @@
 
         <!-- Promo card for anonymous users -->
         <div class="user-promo-card <%= locals.user ? 'd-none' : '' %>" id="user-promo-card">
-          <p class="mb-3 small fw-semibold text-dark text-center i18n_user_promo_text">Log in om je kaarten op te slaan</p>
-          <button class="btn btn-primary w-100 fw-bold py-2"
+          <p class="mb-3 fw-semibold text-center i18n_user_promo_text">Log in om je kaarten op te slaan</p>
+          <button class="btn btn-primary w-100"
             data-bs-toggle="modal" data-bs-target="#loginModal">
-            <i class="bi bi-box-arrow-in-right me-1"></i><span class="i18n_login_title">Login</span>
+            <span class="i18n_login_title">Login</span>
           </button>
         </div>
 
         <!-- Authenticated user menu -->
         <div class="mt-3 border-top pt-2 <%= locals.user ? '' : 'd-none' %>" id="user-auth-menu">
-          <button class="dropdown-item small" type="button"
+          <button class="dropdown-item" type="button"
             data-bs-toggle="modal" data-bs-target="#dashboardModal">
-            <i class="bi bi-map-fill me-2"></i><span class="i18n_nav_my_maps">Mijn kaarten</span>
+            <i class="bi bi-map me-2"></i><span class="i18n_nav_my_maps">Mijn kaarten</span>
           </button>
-          <a href="/admin" class="dropdown-item small <%= (locals.user && locals.user.role === 'ADMIN') ? '' : 'd-none' %>" id="admin-link">
-            <i class="bi bi-gear-fill me-2"></i>Beheer
+          <a href="/admin" class="dropdown-item <%= (locals.user && locals.user.role === 'ADMIN') ? '' : 'd-none' %>" id="admin-link">
+            <i class="bi bi-gear me-2"></i><span class="i18n_nav_admin">Beheer</span>
           </a>
           <form method="POST" action="/<%= locals.orgSlug || 'public' %>/auth/logout" id="logout-form">
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-            <button type="submit" class="dropdown-item small text-muted">
+            <button type="submit" class="dropdown-item">
               <i class="bi bi-box-arrow-right me-2"></i><span class="i18n_nav_logout">Uitloggen</span>
             </button>
           </form>

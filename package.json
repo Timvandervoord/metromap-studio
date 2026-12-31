@@ -1,6 +1,6 @@
 {
   "name": "metromap-design-studio",
-  "version": "1.2.33",
+  "version": "1.2.35",
   "license": "AGPL-3.0-only",
   "description": "MetroMap Design Studio — Full-stack SaaS for designing metro-style learning maps",
   "type": "module",
@@ -23,6 +23,7 @@
     "test:integration": "node --import tsx --env-file=.env.test --test --test-concurrency=1 tests/integration/**/*.test.ts",
     "test:db:push": "node --env-file=.env.test node_modules/prisma/build/index.js db push --force-reset",
     "verify": "bash scripts/verify.sh",
+    "verify:browser": "playwright test",
     "bump": "bash scripts/bump-version.sh",
     "serve:test": "bash scripts/serve-test.sh",
     "postinstall": "prisma generate"
@@ -50,6 +51,7 @@
     "node-gyp": "^12.4.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/compression": "^1.7.5",
     "@types/connect-sqlite3": "^0.9.4",
     "@types/cookie-parser": "^1.4.8",

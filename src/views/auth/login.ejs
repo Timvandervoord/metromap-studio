@@ -1,53 +1,45 @@
 <%- include('../partials/header') %>
 
-<div class="row justify-content-center">
-  <div class="col-md-8">
-    <div class="card shadow-sm">
-      <div class="card-body p-4">
-        <h3 class="card-title text-center mb-4">
-          <i class="bi bi-train-front-fill text-primary me-2"></i>Login / Register
-        </h3>
-        <p class="text-muted text-center mb-4">
-          Enter your email to log in or create an account.
-        </p>
+<div class="app-card">
+  <h1 class="h2 mb-3">Login / Register</h1>
+  <p class="text-muted mb-4">
+    Enter your email to log in or create an account.
+  </p>
 
-        <% if (locals.error) { %>
-          <div class="alert alert-danger" role="alert">
-            <i class="bi bi-exclamation-circle-fill me-1"></i><%= error %>
-          </div>
-        <% } %>
-
-        <form method="POST" action="/<%= orgSlug %>/auth/login">
-          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-          <div class="mb-3">
-            <label for="email" class="form-label">Email address</label>
-            <input
-              type="email"
-              class="form-control"
-              id="email"
-              name="email"
-              value="<%= locals.email || '' %>"
-              placeholder="you@example.com"
-              required
-              autofocus
-            >
-          </div>
-          <% if (turnstileSiteKey) { %>
-          <div class="cf-turnstile mb-3"
-            data-sitekey="<%= turnstileSiteKey %>" data-theme="light" data-size="normal"></div>
-          <% } %>
-          <button type="submit" class="btn btn-primary w-100">
-            <i class="bi bi-send-fill me-1"></i>Send Login Code
-          </button>
-        </form>
-
-        <hr>
-        <p class="text-muted text-center small mb-0">
-          We'll send a login code to your email — no password needed.
-        </p>
-      </div>
+  <% if (locals.error) { %>
+    <div class="alert alert-danger" role="alert">
+      <%= error %>
     </div>
-  </div>
+  <% } %>
+
+  <form method="POST" action="/<%= orgSlug %>/auth/login">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="mb-3">
+      <label for="email" class="form-label">Email address</label>
+      <input
+        type="email"
+        class="form-control"
+        id="email"
+        name="email"
+        value="<%= locals.email || '' %>"
+        placeholder="you@example.com"
+        required
+        autofocus
+      >
+    </div>
+    <% if (turnstileSiteKey) { %>
+    <div class="cf-turnstile mb-3"
+      data-sitekey="<%= turnstileSiteKey %>" data-theme="light" data-size="normal"></div>
+    <% } %>
+    <button type="submit" class="btn btn-primary w-100">
+      Send Login Code
+    </button>
+  </form>
+
+  <hr>
+  <p class="text-muted mb-0">
+    We'll send a login code to your email — no password needed.
+  </p>
 </div>
 
 <% if (turnstileSiteKey) { %>

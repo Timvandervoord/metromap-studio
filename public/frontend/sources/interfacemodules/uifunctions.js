@@ -4,7 +4,7 @@
  * toolbar dragging, zoom controls, right-click panning, and station orientation.
  */
 
-import * as config from '../metromapdesigner/config.js?v=1.2.33';
+import * as config from '../metromapdesigner/config.js?v=1.2.35';
 
 // ####################################################
 // i18n HELPER
@@ -38,13 +38,8 @@ export function t(key, options = {}) {
  * @param {string} type - The alert type ('success', 'warning', 'danger', 'info', 'primary')
  */
 export function showAlert(message, type = 'info') {
-  const bgMap = {
-    success: '#198754',
-    danger: '#dc3545',
-    warning: '#ffc107',
-    info: '#0d6efd',
-    primary: '#0d6efd',
-  };
+  // Colours come from design-system.css
+  const className = `mm-toast mm-toast-${type === 'danger' ? 'error' : type}`;
   const duration = type === 'danger' ? 8000 : 5000;
 
   if (typeof Toastify !== 'undefined') {
@@ -53,13 +48,14 @@ export function showAlert(message, type = 'info') {
       duration,
       gravity: 'top',
       position: 'center',
-      style: { background: bgMap[type] || bgMap.info },
+      className,
+      ariaLive: type === 'danger' ? 'assertive' : 'polite',
       stopOnFocus: true,
     }).showToast();
   } else {
     // Toastify comes from a CDN; when it is blocked (network, SRI mismatch) the
     // user must still see the message, not only the console
-    showFallbackToast(message, bgMap[type] || bgMap.info, duration);
+    showFallbackToast(message, className, duration);
   }
 }
 
@@ -68,20 +64,14 @@ export function showAlert(message, type = 'info') {
  * used when the Toastify script failed to load.
  *
  * @param {string} message - Text to show (set as text, never as HTML).
- * @param {string} background - CSS background color.
+ * @param {string} className - Style of the message, the same as for a Toastify toast.
  * @param {number} duration - Time on screen in milliseconds.
  */
-export function showFallbackToast(message, background, duration) {
+export function showFallbackToast(message, className, duration) {
   const toast = document.createElement('div');
-  toast.className = 'mm-fallback-toast';
-  toast.setAttribute('role', 'status');
+  toast.className = `mm-fallback-toast ${className}`;
+  toast.setAttribute('role', className.includes('mm-toast-error') ? 'alert' : 'status');
   toast.textContent = message;
-  Object.assign(toast.style, {
-    position: 'fixed', top: '16px', left: '50%', transform: 'translateX(-50%)',
-    zIndex: '2147483647', maxWidth: '90vw', padding: '12px 20px', borderRadius: '6px',
-    background, color: '#fff', font: '14px/1.4 system-ui, sans-serif',
-    boxShadow: '0 4px 12px rgba(0,0,0,.2)',
-  });
   document.body.appendChild(toast);
   setTimeout(() => toast.remove(), duration);
 }
@@ -203,6 +193,10 @@ export function updatePageContentWithi18n(i18nData = null) {
 
   // Accessible names: aria-label (and the native title, when the element has
   // one) follow the interface language. Keyed by data-i18n-label.
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((element) => {
+    const text = i18nData[element.getAttribute("data-i18n-placeholder")];
+    if (text) element.setAttribute("placeholder", text);
+  });
   document.querySelectorAll("[data-i18n-label]").forEach((element) => {
     const text = i18nData[element.getAttribute("data-i18n-label")];
     if (!text) return;

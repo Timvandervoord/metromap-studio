@@ -38,6 +38,15 @@ describe('Admin Panel Pages (/admin)', () => {
     });
   });
 
+  describe('GET /admin/organizations/new', () => {
+    it('has a slug pattern that browsers accept (they compile it with the v flag)', async () => {
+      const html = await (await admin.get('/admin/organizations/new')).text();
+      const pattern = new RegExp(`^(?:${html.match(/id="slug"[^>]*pattern="([^"]+)"/)![1]})$`, 'v');
+      assert.ok(pattern.test('my-school'));
+      assert.ok(!pattern.test('My school') && !pattern.test('school-'));
+    });
+  });
+
   describe('GET /admin/users', () => {
     it('renders users list for admin', async () => {
       const res = await admin.get('/admin/users');

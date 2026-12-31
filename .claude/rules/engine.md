@@ -65,9 +65,8 @@ File map, SVG layers and station codes: `CLAUDE_frontend.md`.
   searched `#resize-handles` by id, but it is a class). `loadMap` drops stale handles and the image selection.
 - **Palette**: `getAllMetrolineColors()` merges the colors of the lines on the map into the palette
   (`mergeColorsIntoPalette`, spacing-insensitive), so a "+" color is back after a reload.
-- **Connection stations at zoom ≠ 100%**: `getAdjustedBoundingBox` converts the screen rect to SVG units through
-  `svg.getScreenCTM()` (`clientRectToSvgUnits`). Zoom is a CSS scale; the old box was in screen pixels while the
-  segments are in SVG units, and every finished line re-links *all* stations.
+- **Connection station detection** (`getDetectionBox`) calculates from the station's data, never from the screen: zoom
+  scales what is on screen, and the rotation of a new or changed station is drawn a few frames later.
 - **`fromJSON` tolerates a station with an unknown/missing line** (falls back to the first line, warns); only a
   station without a position, or a map without lines, is skipped. One bad station used to make the map unloadable.
 - **Undo**: `saveState` skips a snapshot identical to the top (no more no-op steps from clicks) and returns
@@ -87,6 +86,28 @@ File map, SVG layers and station codes: `CLAUDE_frontend.md`.
 - Not changed on purpose: `<style>` stays in the DOMPurify SVG whitelist (exports embed fonts in `<style>`, so
   re-uploading an export would lose them) and JSON image `href`s are not restricted (canvas images may use
   relative paths). Both only affect the user's own upload/view.
+- **Connection stations on import**: `fromJSON` keeps all lines a station was saved with; `updateAllStationMetrolineIds()`
+  only detects lines again for one with a single line. Detection is an estimate, so never let it replace stored links.
+  It needs the spatial index rebuilt after the segments are loaded. Every opened map used to lose the second line, and
+  the next save stored that. Pinned by `tests/browser/old-maps.spec.ts`.
+- **Connection stations while editing**: an action changes only the links it is about. Drawing or erasing goes through
+  `updateLinksWithMetroline()`; full detection is for a station that was itself moved, turned or resized. Relinking all
+  stations after every line dropped good links. Pinned by `tests/browser/station-links.spec.ts`.
+- **Dragging a line** moves one segment (polyline) plus the stations linked to that line and lying on it
+  (`isStationOnSegment`); joined segments stay. A normal station keeps its own line where lines overlap, otherwise it would
+  be left behind at the next drag. Pinned by `tests/browser/line-move.spec.ts`.
+- **Pointer moves are throttled** and the last one can be dropped: apply the position once more on release.
+- **Undo reparses the map as HTML**, which makes unknown attribute names lowercase: read external ids with
+  `readExternalId()`. Every undo used to drop them, and the next save stored that.
+- **Spatial index**: query it with the bounds of the *rotated* rectangle plus one cell. The unrotated box missed lines
+  at the ends of slanted and vertical stations.
+- **Undo steps that change nothing** come from invisible differences in `getCanvasContent()`; strip those there
+  (`class=""`, the `stroke-opacity` of highlighted lines). Preparing the canvas at startup ends with `clearStates()`.
+
+## Station links on a shared map
+
+- A station without a link has an empty `xlink:href`, which opens the page's `<base href>`. View-only maps cancel that click
+  (`suppressEmptyLinkClick`). Do not drop the attribute instead: that changes stored maps and gives empty undo steps.
 
 ## Station Legend (configurable per map)
 

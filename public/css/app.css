@@ -1,4 +1,4 @@
-/* MetroMap Studio — Global App Styles */
+/* MetroMap Studio — Login, error and admin pages. Shared parts come from design-system.css. */
 
 body {
   display: flex;
@@ -10,3 +10,57 @@ main {
   flex: 1;
 }
 
+.app-top {
+  padding: 0.5rem 1.5rem 0;
+}
+
+.app-bar {
+  --bs-navbar-padding-x: 0.75rem;
+  --bs-navbar-padding-y: 5px;
+  --bs-navbar-color: var(--ink);
+  --bs-navbar-hover-color: var(--ink);
+  --bs-navbar-active-color: var(--ink);
+  --bs-navbar-brand-color: var(--ink);
+  --bs-navbar-brand-hover-color: var(--ink);
+  --bs-navbar-toggler-border-color: var(--field-border);
+  --bs-navbar-toggler-border-radius: var(--radius-pill);
+  background-color: var(--paper);
+  border: var(--border-on-top);
+  border-radius: var(--radius-block);
+}
+.app-bar .navbar-brand {
+  padding-inline: 0.75rem;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+.app-bar .nav-link {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-size);
+  padding: 0.375rem 1rem;
+  font-weight: 700;
+  border-radius: var(--radius-pill);
+}
+.app-bar .nav-link:is(a):hover { background-color: var(--platform); }
+.app-bar .nav-link.active { position: relative; background-color: var(--chosen); }
+
+.app-card {
+  max-width: 34rem;
+  margin-inline: auto;
+  padding: 2rem;
+  background-color: var(--paper);
+  border: 1px solid var(--track);
+  border-radius: var(--radius-area);
+}
+
+.app-footer {
+  padding: 1rem 1.5rem;
+  color: var(--ink-muted);
+  text-align: center;
+}
+.app-footer a { color: inherit; }
+
+@media (max-width: 767.98px) {
+  .app-top { padding: 0.5rem 0.5rem 0; }
+  .app-card { padding: 1.25rem; }
+}

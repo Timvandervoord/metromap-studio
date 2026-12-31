@@ -1,0 +1,145 @@
+{
+  "title": "Leerroute onderzoek",
+  "subTitle": "Voorbeeldschool",
+  "dimensions": {
+    "width": 1440,
+    "height": 960
+  },
+  "externalUniqueID": "",
+  "metrolines": [
+    {
+      "metrolineID": "metrolinergb2401370",
+      "color": {
+        "R": 240,
+        "G": 137,
+        "B": 0
+      },
+      "name": "Metrolijn",
+      "targetGroup": "Doelgroep",
+      "externalUniqueID": "",
+      "segments": [
+        {
+          "Start": {
+            "X": 200,
+            "Y": 300
+          },
+          "End": {
+            "X": 500,
+            "Y": 300
+          },
+          "Segments": []
+        },
+        {
+          "Start": {
+            "X": 500,
+            "Y": 300
+          },
+          "End": {
+            "X": 700,
+            "Y": 500
+          },
+          "Segments": []
+        }
+      ]
+    },
+    {
+      "metrolineID": "metrolinergb0121125",
+      "color": {
+        "R": 0,
+        "G": 121,
+        "B": 125
+      },
+      "name": "Metrolijn",
+      "targetGroup": "Doelgroep",
+      "externalUniqueID": "",
+      "segments": [
+        {
+          "Start": {
+            "X": 300,
+            "Y": 200
+          },
+          "End": {
+            "X": 300,
+            "Y": 600
+          },
+          "Segments": []
+        }
+      ]
+    }
+  ],
+  "stations": [
+    {
+      "name": "Start",
+      "date": "Maandag 1 januari 2000 | 00:00",
+      "type": "w",
+      "position": {
+        "x": 200,
+        "y": 300
+      },
+      "orientation": 315,
+      "shape": "start",
+      "width": 2,
+      "description": "beschrijving",
+      "link": "",
+      "metrolines": [
+        "metrolinergb2401370"
+      ],
+      "externalUniqueID": ""
+    },
+    {
+      "name": "Onderzoeksvraag",
+      "date": "Maandag 1 januari 2000 | 00:00",
+      "type": "w",
+      "position": {
+        "x": 400,
+        "y": 300
+      },
+      "orientation": 315,
+      "shape": "normal",
+      "width": 2,
+      "description": "beschrijving",
+      "link": "",
+      "metrolines": [
+        "metrolinergb2401370"
+      ],
+      "externalUniqueID": ""
+    },
+    {
+      "name": "Overleg",
+      "date": "Maandag 1 januari 2000 | 00:00",
+      "type": "w",
+      "position": {
+        "x": 300,
+        "y": 300
+      },
+      "orientation": 315,
+      "shape": "connection",
+      "width": 2,
+      "description": "beschrijving",
+      "link": "",
+      "metrolines": [
+        "metrolinergb2401370",
+        "metrolinergb0121125"
+      ],
+      "externalUniqueID": ""
+    },
+    {
+      "name": "Presentatie & <feest>",
+      "date": "Maandag 1 januari 2000 | 00:00",
+      "type": "w",
+      "position": {
+        "x": 700,
+        "y": 500
+      },
+      "orientation": 315,
+      "shape": "end",
+      "width": 2,
+      "description": "beschrijving",
+      "link": "",
+      "metrolines": [
+        "metrolinergb2401370"
+      ],
+      "externalUniqueID": ""
+    }
+  ]
+}

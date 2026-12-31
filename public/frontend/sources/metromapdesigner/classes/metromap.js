@@ -7,14 +7,14 @@
  * @module metromapdesigner/classes/metromap
  */
 
-import * as helpers from '../common.js?v=1.2.33';
-import * as config from '../config.js?v=1.2.33';
-import { getTextFormatting, applyTextFormatting, loadGoogleFont } from '../../interfacemodules/textformat.js?v=1.2.33';
-import metromapLegenda from './legenda.js?v=1.2.33';
-import metromapStationLegenda from './stationlegenda.js?v=1.2.33';
-import metromapMetroline from './metroline.js?v=1.2.33';
-import metromapStation from './station.js?v=1.2.33';
-import { SpatialGrid } from '../common.js?v=1.2.33';
+import * as helpers from '../common.js?v=1.2.35';
+import * as config from '../config.js?v=1.2.35';
+import { getTextFormatting, applyTextFormatting, loadGoogleFont } from '../../interfacemodules/textformat.js?v=1.2.35';
+import metromapLegenda from './legenda.js?v=1.2.35';
+import metromapStationLegenda from './stationlegenda.js?v=1.2.35';
+import metromapMetroline from './metroline.js?v=1.2.35';
+import metromapStation from './station.js?v=1.2.35';
+import { SpatialGrid } from '../common.js?v=1.2.35';
 
 /**
  * @class metromap
@@ -125,6 +125,18 @@ export default class metromap {
     isDraggingStation = false;
 
     /**
+     * @property {boolean} stationMoved
+     * @description Whether the current station drag changed its position; a plain click does not.
+     */
+    stationMoved = false;
+
+    /**
+     * The line segment being dragged, with the stations that move along; null when none is.
+     * @property {Object|null} segmentDrag
+     */
+    segmentDrag = null;
+
+    /**
      * @property {Object} draggingOffset
      * @description Object storing the offset between the mouse position and the station's position during dragging.
      * @property {number} draggingOffset.offSetX - Horizontal offset.
@@ -208,6 +220,7 @@ export default class metromap {
     constructor(app, map) {
         // Reference to the SVG element containing the map where working on
         this.svgMap = map; // SVG HTML ELEMENT REFERENCE
+        this.externalUniqueID = helpers.readExternalId(map) ?? "";
         this.metromapdesigner = app;
 
         // For checking of layers
@@ -897,7 +910,7 @@ export default class metromap {
             requestAnimationFrame(() => {
                 // update connection metroline ids
                 if(station.getShape() === "connection") {
-                     this.updateStationMetrolineIds(station, true);
+                     this.updateStationMetrolineIds(station);
                 }
                 // Run hooks for the 'newStation' event
                 this.runHooks('newStation', station);
@@ -1010,7 +1023,10 @@ export default class metromap {
      */
     updateNormalStationMetrolineIds(station, visualFeedback = false) {
         const { x, y } = station.getPosition();
-        const metroline = this.findMetrolineAt(x, y) || this.getFallbackMetroline();
+        // Where lines overlap the station stays on its own line
+        const current = station.metrolines[0];
+        const keepsLine = this.lines.includes(current) && current.isPointOnLine(x, y);
+        const metroline = keepsLine ? current : this.findMetrolineAt(x, y) || this.getFallbackMetroline();
 
         if (station.getMetrolineId() !== metroline.getId()) {
             const stationLineLayer = this.getStationLineLayer(metroline);
@@ -1026,105 +1042,108 @@ export default class metromap {
      * @param {boolean} [visualFeedback=false] - Whether to highlight detected metrolines.
      */
     updateConnectionStationMetrolineIds(station, visualFeedback = false) {
-        const adjustedBBox = this.getAdjustedBoundingBox(station);
-        const rotation = this.getRotationForStation(station);
-        const lines = this.detectMetrolinesOnBBox(adjustedBBox, rotation, 20, visualFeedback, false);
-
-        if (lines.size === 0) {
-            lines.add(this.getFallbackMetroline());
+        if (!station.refSvg.querySelector('.stationShapeConnection')) return;
+        const lines = [...this.detectStationMetrolines(station, visualFeedback)];
+        const carrier = station.metrolines[0];
+        if (lines.length === 0) {
+            lines.push(this.getFallbackMetroline());
+        } else if (lines.includes(carrier)) {
+            // The first line takes the station along when it moves: keep it while the station is on it
+            lines.sort((a, b) => (b === carrier) - (a === carrier));
         }
+        this.setConnectionMetrolines(station, lines);
+    }
 
-        const firstLine = Array.from(lines)[0];
-        const stationLineLayer = this.getStationLineLayer(firstLine);
-        station.moveToMetroline(firstLine, stationLineLayer);
+    /**
+     * @method detectStationMetrolines
+     * @description Finds the metrolines that run under a connection station.
+     * @param {Object} station - The connection station.
+     * @param {boolean} [visualFeedback=false] - Whether to highlight detected metrolines.
+     * @returns {Set<metromapMetroline>} The lines under the station.
+     */
+    detectStationMetrolines(station, visualFeedback = false) {
+        if (!station.refSvg.querySelector('.stationShapeConnection')) return new Set();
+        const { box, rotation } = this.getDetectionBox(station);
+        const detected = this.detectMetrolinesOnBBox(box, rotation, 20, visualFeedback);
+        // A linked line within normal reach of the position stays, also when it just misses a narrow station
+        const { x, y } = station.getPosition();
+        station.metrolines
+            .filter(line => this.lines.includes(line) && line.isPointOnLine(x, y))
+            .forEach(line => detected.add(line));
+        return detected;
+    }
 
-        Array.from(lines).forEach(metroline => {
-            if (metroline !== firstLine) {
-                station.addMetroline(metroline);
+    /**
+     * @method setConnectionMetrolines
+     * @description Links a connection station to exactly these lines. The first one carries the station.
+     * @param {Object} station - The connection station.
+     * @param {Array<metromapMetroline>} lines - The lines, at least one.
+     */
+    setConnectionMetrolines(station, lines) {
+        const current = station.metrolines;
+        if (current.length === lines.length && lines.every((line, index) => line === current[index])) return;
+
+        const [carrier, ...others] = lines;
+        station.moveToMetroline(carrier, this.getStationLineLayer(carrier));
+        others.forEach(line => station.addMetroline(line));
+    }
+
+    /**
+     * @method updateLinksWithMetroline
+     * @description Updates stations after one line changed. A connection station only gains or loses
+     * its link with that line; detection is an estimate, so it never replaces the other links.
+     * @param {metromapMetroline} line - The line that was drawn or partly erased.
+     * @param {Array<Object>} [stations] - The stations to update, all by default.
+     * @param {boolean} [unlink=false] - Whether a connection station loses the line when it is not on it.
+     */
+    updateLinksWithMetroline(line, stations = this.stations, unlink = false) {
+        stations.forEach(station => {
+            if (station.getShape() !== "connection") {
+                this.updateNormalStationMetrolineIds(station);
+                return;
             }
+            const detected = this.detectStationMetrolines(station);
+            const linked = station.metrolines;
+            if (linked.length <= 1 && detected.size > 0 && !detected.has(linked[0])) {
+                // Its only line was a fallback, or is gone from under it
+                this.setConnectionMetrolines(station, [...detected]);
+                return;
+            }
+            const lines = linked.filter(other => other !== line || !unlink || detected.has(line));
+            if (detected.has(line) && !lines.includes(line)) lines.push(line);
+            if (lines.length > 0) this.setConnectionMetrolines(station, lines);
         });
     }
 
     /**
-     * @method getAdjustedBoundingBox
-     * @description Computes the adjusted bounding box for a station, taking rotation and tolerance into account.
-     * 
-     * @param {Object} station - The station to calculate the bounding box for.
-     * @returns {Object} The adjusted bounding box.
+     * @method getDetectionBox
+     * @description The rectangle, in SVG units, in which a connection station looks for lines. Calculated from
+     * the station's own data: its rotation is drawn a few frames later, so what is on screen can be out of date.
+     * @param {Object} station - The connection station.
+     * @returns {{box: {x: number, y: number, width: number, height: number}, rotation: number}} The unrotated
+     *   box and the angle (degrees) to turn it around its own centre.
      */
-    getAdjustedBoundingBox(station) {
-        const connectionShape = station.refSvg.querySelector('.stationShapeConnection');
-        // Screen pixels → SVG units: the metroline segments this box is tested
-        // against are in SVG units, and at any zoom other than 100% the two differ.
-        // svgCanvas becomes the origin because the box is already relative to it.
-        const bbox = helpers.clientRectToSvgUnits(
-            connectionShape.getBoundingClientRect(),
-            this.svgMap.getScreenCTM(),
-            this.svgMap.getBoundingClientRect()
-        );
-        const svgCanvas = { x: 0, y: 0 };
-        const stationWidth = station.getWidth();
-        const rotation = station.getOrientation();
-        const metrolineThickness = config.metrolineConfig.thickness;
-        const halfThickness = metrolineThickness / 2;
-        const shapePadding = 4;
-        const offSetStationWidth = stationWidth * halfThickness;
+    getDetectionBox(station) {
+        const shape = station.refSvg.querySelector('.stationShapeConnection');
+        const [x, y, length, height] = ['x', 'y', 'width', 'height'].map(name => Number(shape.getAttribute(name)));
+        // Drawn upside down the station keeps its shape: setStationRotation() draws 180 as 0, 90 as 270, and so on
+        const rotation = { 45: 45, 225: 45, 90: 270, 270: 270, 135: 315, 315: 315 }[station.getOrientation()] ?? 0;
 
-        // Helper function to calculate y adjustment based on rotation
-        const getYAdjust = (rotation) => [315, 225, 45, 135].includes(rotation) ? -offSetStationWidth : 0;
+        // Along the grid a line just past the end still counts. A slanted station is cut to what its round ends
+        // cover: the corners of the full rectangle reach a neighbouring line that is not under it.
+        let extra = -2 * height * (1 - Math.SQRT1_2);
+        if (rotation === 0) extra = station.getWidth() * config.metrolineConfig.thickness / 2;
+        if (rotation === 270) extra = config.metrolineConfig.thickness;
 
-        // Helper function to calculate adjusted dimensions
-        const getAdjustedDimensions = (width, height, thickness, rotation) => {
-            if (rotation === 90 || rotation === 270) {
-                return {
-                    width: thickness + shapePadding,
-                    height: height + thickness
-                };
-            }
-            return {
-                width: width + offSetStationWidth,
-                height: thickness + shapePadding
-            };
-        };
+        // The shape turns around the station's position, not around its own centre
+        const angle = rotation * Math.PI / 180;
+        const centre = { x: x + length / 2, y: y + height / 2 };
+        const position = station.getPosition();
+        const centreX = position.x + centre.x * Math.cos(angle) - centre.y * Math.sin(angle);
+        const centreY = position.y + centre.x * Math.sin(angle) + centre.y * Math.cos(angle);
+        const width = length + extra;
 
-        // Helper function to calculate adjusted positions
-        const getAdjustedPositions = (bbox, svgCanvas, yAdjust, rotation, halfThickness, widthOffset) => {
-            if (rotation === 90 || rotation === 270) {
-                return {
-                    adjustedX: bbox.x - svgCanvas.x,
-                    adjustedY: bbox.y - svgCanvas.y - yAdjust - halfThickness
-                };
-            }
-            return {
-                adjustedX: bbox.x - svgCanvas.x - (widthOffset / 2),
-                adjustedY: bbox.y - svgCanvas.y - yAdjust
-            };
-        };
-
-        // Calculate adjustments
-        const yAdjust = getYAdjust(rotation);
-        const { width: adjustedWidth, height: adjustedHeight } = getAdjustedDimensions(bbox.width, bbox.height, metrolineThickness, rotation);
-        const { adjustedX, adjustedY } = getAdjustedPositions(bbox, svgCanvas, yAdjust, rotation, halfThickness, offSetStationWidth);
-
-        // Return adjusted bounding box
-        return {
-            x: adjustedX,
-            y: adjustedY,
-            width: adjustedWidth,
-            height: adjustedHeight
-        };
-    }
-
-    /**
-     * @method getRotationForStation
-     * @description Determines the appropriate rotation for a station.
-     * 
-     * @param {Object} station - The station to evaluate.
-     * @returns {number} The rotation angle.
-     */
-    getRotationForStation(station) {
-        const rotation = station.getOrientation();
-        return rotation === 90 || rotation === 270 ? 0 : rotation;
+        return { box: { x: centreX - width / 2, y: centreY - height / 2, width, height }, rotation };
     }
 
     /**
@@ -1144,7 +1163,10 @@ export default class metromap {
     
     /**
      * @method updateAllStationMetrolineIds
-     * @description Iterates through all stations and updates their `metrolineIds` by detecting which metrolines pass through their positions.
+     * @description Links all stations to the lines they are on, after an import and before an export.
+     * Connection stations with several lines are left alone: detection is an estimate and must not
+     * replace stored links. One with a single line may come from a version that lost the others, so
+     * those are detected again, without giving up the stored line if the station is on it.
      * @param {boolean} [immediate=false] - Run now instead of on the next animation frame
      *   (needed when the caller reads the result right away, e.g. an export).
      */
@@ -1153,27 +1175,23 @@ export default class metromap {
             return;
         }
 
+        const update = () => this.stations.forEach(station => {
+            if (station.getShape() !== "connection" || station.metrolines.length <= 1) {
+                this.updateStationMetrolineIds(station);
+            }
+        });
+
         if (immediate) {
             // The batched path only logs a failure; an export must not break on it either
             try {
-                this.stations.forEach(station => this.updateStationMetrolineIds(station));
+                update();
             } catch (error) {
                 console.error("Updating station metrolines failed", error);
             }
             return;
         }
 
-        // Batch station updates for better performance
-        helpers.batchDOMUpdate('allStationUpdates', () => {
-            // Process stations in chunks to avoid blocking UI
-            const chunkSize = 10;
-            for (let i = 0; i < this.stations.length; i += chunkSize) {
-                const chunk = this.stations.slice(i, i + chunkSize);
-                chunk.forEach((station) => {
-                    this.updateStationMetrolineIds(station);
-                });
-            }
-        }, 'low');
+        helpers.batchDOMUpdate('allStationUpdates', update, 'low');
     }
 
     /**
@@ -1278,28 +1296,6 @@ export default class metromap {
 
 
     /**
-     * @method moveStationsOnLineGroupByOffset
-     * @description Moves all stations within a specific station line layer by a given offset.
-     * 
-     * @param {SVGGElement} stationLineLayer - The station line layer to move.
-     * @param {number} offsetX - The horizontal offset by which to move the stations.
-     * @param {number} offsetY - The vertical offset by which to move the stations.
-     * 
-     * @throws {Error} Throws an error if the `stationLineLayer` parameter is invalid.
-     * 
-     */
-    moveStationsOnLineGroupByOffset(stationLineLayer, offsetX, offsetY) {
-        if(!stationLineLayer) throw new Error('moveStationsOnLineLayerByOffset called without stationlinelayer reference');
-
-        // Iterate over stations, check if there on the linelayer and move if so
-        this.stations.forEach(station => {
-            if(station.getStationLineLayer() === stationLineLayer) {
-                station.moveByOffset(offsetX, offsetY);
-            }
-         });
-    }
-
-    /**
      * @method moveAllStationsByOffset
      * @description Moves all stations on the map by a specified offset.
      * 
@@ -1337,6 +1333,7 @@ export default class metromap {
         }
 
         this.isDraggingStation = true;
+        this.stationMoved = false;
 
         // Calculate and store the initial offset
         this.draggingOffset = {
@@ -1369,6 +1366,10 @@ export default class metromap {
 
             // Align position to the grid
             const alignedPosition = this.getHalfGridAlignedPosition(adjustedPosition.x, adjustedPosition.y);
+
+            const { x, y } = this.stationEdited.getPosition();
+            if (alignedPosition.x === x && alignedPosition.y === y) return;
+            this.stationMoved = true;
 
             // Update the station's position
             this.stationEdited.setPosition(alignedPosition.x, alignedPosition.y);
@@ -1405,7 +1406,7 @@ export default class metromap {
             this.draggingOffset = { x: 0, y: 0 };
 
             // Update station's metroline IDs based on the final position
-            this.updateStationMetrolineIds(this.stationEdited);
+            if (this.stationMoved) this.updateStationMetrolineIds(this.stationEdited);
 
             // DeHighlight all lines
             this.lines.forEach(line => line.highlight(false));
@@ -1609,9 +1610,10 @@ export default class metromap {
         this.updateSpatialIndex('rebuild');
 
         // Reset working variables
+        const line = this.metrolineEdited;
         this.metrolineEdited = null;
         this.metrolineEditedSegment = null;
-        this.updateAllStationMetrolineIds(); // Update all metroline ids of stations
+        this.updateLinksWithMetroline(line);
     }
 
     /**
@@ -1664,21 +1666,6 @@ export default class metromap {
     }
 
     /**
-     * @method unSelectMetroline
-     * @description Deselects the currently selected metroline and triggers related hooks.
-     * 
-     * @example
-     * metroMapInstance.unSelectMetroline();
-     */
-    unSelectMetroline() {
-        // Run hooks for the 'selectLine' event
-        this.runHooks('unSelectLine', this.metrolineEdited);
-
-        // Reset it
-        this.metrolineEdited = null;
-    }
-
-    /**
      * @method canRemoveLineSegment
      * @description Whether erasing this segment is allowed. The last segment of the
      * last line may not go while stations exist: removeMetroline keeps that line
@@ -1720,6 +1707,10 @@ export default class metromap {
             throw new Error(`No metroline found with ID: ${metrolineId}`);
         }
 
+        // Only stations that are on the line now can lose it by this
+        const stationsOnLine = this.stations.filter(station =>
+            station.getShape() === "connection" && this.detectStationMetrolines(station).has(line));
+
         // Remove the segment from the line
         line.removeSegment(polylineSegment);
 
@@ -1729,6 +1720,7 @@ export default class metromap {
         } else {
             // Update spatial index after removing segment
             this.updateSpatialIndex('rebuild');
+            this.updateLinksWithMetroline(line, stationsOnLine, true);
         }
     }
 
@@ -1761,89 +1753,128 @@ export default class metromap {
         // Remove the line from the list of lines
         this.lines = this.lines.filter(metroline => metroline !== line);
 
-        // Update all station metroline IDs to reflect changes
-        this.updateAllStationMetrolineIds();
+        // Unlink the stations; one that has no other line left gets the lines it is on
+        this.stations.forEach(station => {
+            const others = station.metrolines.filter(other => other !== line);
+            if (station.getShape() === "connection" && others.length > 0) {
+                this.setConnectionMetrolines(station, others);
+            } else {
+                this.updateStationMetrolineIds(station);
+            }
+        });
     }
 
     /**
-     * @method prepareMoveMetroline
-     * @description Prepares the selected metroline for movement by calculating offsets and initializing the dragging state.
-     * 
-     * @param {Object} currentposition - The current mouse position.
-     * @param {number} currentposition.x - The x-coordinate of the current position.
-     * @param {number} currentposition.y - The y-coordinate of the current position.
-     * 
-     * @throws {Error} Throws an error if no metroline is selected or required elements are not found.
-     * 
+     * @method isStationOnSegment
+     * @description Whether a station is attached to a line segment: linked to the line and lying on this piece of it.
+     * @param {Object} station - The station.
+     * @param {metromapMetroline} line - The line the segment belongs to.
+     * @param {SVGPolylineElement} polyline - The segment.
+     * @returns {boolean} True if the station is attached to the segment.
      */
-    prepareMoveMetroline(currentposition) {
-        // Check if a line is selected
-        if(!this.metrolineEdited) throw new Error('Metromap: preparing to move a metroline, but no line is selected?');
+    isStationOnSegment(station, line, polyline) {
+        if (!station.metrolines.includes(line)) return false;
 
-        // Get the metroline group
-        const metrolineGroup = this.metrolineEdited.getGroupElement();
-        const stationGroup = this.getStationLineLayer(this.metrolineEdited);
-        if(!metrolineGroup || !stationGroup) throw new Error('Metromap: preparing to move a metroline, metroline group not found?');
+        const points = Array.from(polyline.points);
+        const pieces = points.slice(1).map((end, index) => ({ start: points[index], end }));
+        const { x, y } = station.getPosition();
+        const tolerance = config.applicationConfig.toleranceMetrolineDetection;
+        if (pieces.some(({ start, end }) =>
+            helpers.isPointOnLineSegment(start.x, start.y, end.x, end.y, x, y, tolerance))) return true;
 
-        // Use element mover for moving the metroline group
-        const moveGroups = [ metrolineGroup, stationGroup];
-        this.prepareMoveCanvasElement(moveGroups, currentposition);
+        if (station.getShape() !== "connection" || !station.refSvg.querySelector('.stationShapeConnection')) return false;
+        const { box, rotation } = this.getDetectionBox(station);
+        const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+        const vertices = helpers.getRotatedRectangleVertices(box.x, box.y, box.width, box.height, rotation, centre);
+        return pieces.some(piece => this.segmentIntersectsPolygon(piece, vertices));
     }
-    
+
     /**
-     * @method moveMetroline
-     * @description Moves the selected metroline based on the provided new position, snapping to the grid.
-     * 
-     * @param {Object} newPosition - The new mouse position.
-     * @param {number} newPosition.x - The x-coordinate of the new position.
-     * @param {number} newPosition.y - The y-coordinate of the new position.
-     * 
+     * @method isLinkedBesideSegment
+     * @description Whether a connection station is linked to a line that does not run under it, with this segment as
+     * the nearest piece of that line. Such a stored link ends when the segment is dragged away.
+     * @param {Object} station - The station.
+     * @param {metromapMetroline} line - The line the segment belongs to.
+     * @param {SVGPolylineElement} polyline - The segment.
+     * @returns {boolean} True if the link depends on this segment.
      */
-    moveMetroline(newPosition) {
-        this.moveCanvasElement(newPosition);
+    isLinkedBesideSegment(station, line, polyline) {
+        if (station.getShape() !== "connection" || !station.metrolines.includes(line)) return false;
+        if (this.detectStationMetrolines(station).has(line)) return false;
+
+        const { x, y } = station.getPosition();
+        const distanceTo = segment => {
+            const points = Array.from(segment.points);
+            return Math.min(...points.slice(1).map((end, index) =>
+                helpers.distanceToLineSegment(points[index].x, points[index].y, end.x, end.y, x, y)));
+        };
+        return line.getLines().every(other => distanceTo(polyline) <= distanceTo(other));
     }
-    
+
     /**
-     * @method endMoveMetroline
-     * @description Finalizes the movement of a metroline by applying transformations and resetting the dragging state.
-     * 
+     * @method prepareMoveLineSegment
+     * @description Starts dragging one segment of a line, with the stations attached to it.
+     * @param {SVGPolylineElement} polyline - The segment.
+     * @param {{x: number, y: number}} currentPosition - The current mouse position.
+     * @returns {boolean} False when the segment does not belong to a line of this map.
      */
-    endMoveMetroline() {
-        // Validate elementsDragged array before accessing
-        if (!this.elementsDragged || this.elementsDragged.length < 2) {
-            console.error('endMoveMetroline: elementsDragged array is invalid or has insufficient elements');
-            this.endMoveCanvasElement();
-            return;
-        }
+    prepareMoveLineSegment(polyline, currentPosition) {
+        const line = this.getMetrolineWithId(polyline.getAttribute('metrolineid'));
+        if (!line) return false;
 
-        // Apply transformation to the polyline segments
-        const offSetLine = helpers.getTranslate(this.elementsDragged[0]);
-        if (!offSetLine || offSetLine.length < 2) {
-            console.error('endMoveMetroline: Invalid offset values');
-            this.endMoveCanvasElement();
-            return;
-        }
-        this.metrolineEdited.moveAllLinesByOffset(offSetLine[0], offSetLine[1]);
+        this.segmentDrag = {
+            line,
+            polyline,
+            from: { ...currentPosition },
+            offset: { x: 0, y: 0 },
+            originalPoints: polyline.getAttribute('points'),
+            points: Array.from(polyline.points, ({ x, y }) => ({ x, y })),
+            stations: this.stations
+                .filter(station => this.isStationOnSegment(station, line, polyline))
+                .map(station => ({ station, ...station.getPosition() })),
+            besideLine: this.stations.filter(station => this.isLinkedBesideSegment(station, line, polyline))
+        };
+        return true;
+    }
 
-        // Apply transformations on stations
-        const stationLineGroup = this.getStationLineLayer(this.metrolineEdited);
-        this.moveStationsOnLineGroupByOffset(stationLineGroup, offSetLine[0], offSetLine[1]);
+    /**
+     * @method moveLineSegment
+     * @description Moves the dragged segment and its stations in steps of the grid.
+     * @param {{x: number, y: number}} newPosition - The new mouse position.
+     */
+    moveLineSegment(newPosition) {
+        const drag = this.segmentDrag;
+        if (!drag) return;
 
-        // Remove transform attributes of LineLayer and StationLineLayer
-        this.elementsDragged[0].removeAttribute('transform');
-        this.elementsDragged[1].removeAttribute('transform');
+        // Snap the distance, not the position: what lies off the grid keeps its place relative to the rest
+        const offset = this.getGridAlignedPosition(newPosition.x - drag.from.x, newPosition.y - drag.from.y);
+        if (offset.x === drag.offset.x && offset.y === drag.offset.y) return;
+        drag.offset = offset;
 
-        // Stop dragging the metrolinegroup
-        this.endMoveCanvasElement();
+        const isBack = offset.x === 0 && offset.y === 0;
+        drag.polyline.setAttribute('points', isBack
+            ? drag.originalPoints
+            : drag.points.map(({ x, y }) => `${x + offset.x},${y + offset.y}`).join(' '));
+        drag.stations.forEach(({ station, x, y }) => station.setPosition(x + offset.x, y + offset.y));
+    }
 
-        // Unselect the line
-        this.unSelectMetroline();
+    /**
+     * @method endMoveLineSegment
+     * @description Ends the drag and updates the links between stations and lines.
+     * @returns {boolean} True when the segment is back where it was, so the drag changed nothing.
+     */
+    endMoveLineSegment() {
+        const drag = this.segmentDrag;
+        this.segmentDrag = null;
+        if (!drag) return false; // An undo during the drag replaced the map
+        if (drag.offset.x === 0 && drag.offset.y === 0) return true;
 
-        // Update all metroline ids
-        this.updateAllStationMetrolineIds();
-
-        // Update spatial index after moving metroline
         this.updateSpatialIndex('rebuild');
+        const moved = new Set(drag.stations.map(({ station }) => station));
+        moved.forEach(station => this.updateStationMetrolineIds(station));
+        this.updateLinksWithMetroline(drag.line, this.stations.filter(station => !moved.has(station)));
+        this.updateLinksWithMetroline(drag.line, drag.besideLine.filter(station => !moved.has(station)), true);
+        return false;
     }
 
     /**
@@ -2052,12 +2083,16 @@ export default class metromap {
 
         // Use spatial indexing for dramatically improved performance
         if (this.spatialIndex) {
-            // Query spatial index for candidate segments (O(1) average case)
+            // Search around the rotated rectangle: rectBBox itself is not rotated and misses lines at the
+            // ends of a slanted station. One extra cell, because the index stores slanted segments that roughly.
+            const xs = rectVertices.map(vertex => vertex.x);
+            const ys = rectVertices.map(vertex => vertex.y);
+            const margin = this.spatialIndex.cellSize;
             const candidateSegments = this.spatialIndex.query({
-                x: rectBBox.x,
-                y: rectBBox.y,
-                width: rectBBox.width,
-                height: rectBBox.height
+                x: Math.min(...xs) - margin,
+                y: Math.min(...ys) - margin,
+                width: Math.max(...xs) - Math.min(...xs) + 2 * margin,
+                height: Math.max(...ys) - Math.min(...ys) + 2 * margin
             });
 
             if (debug) {
@@ -2229,6 +2264,8 @@ export default class metromap {
         // classList.add/remove leaves an empty class="" behind; it means nothing,
         // but would make an unchanged map compare as changed (undo bookkeeping)
         copy.querySelectorAll('[class=""]').forEach(el => el.removeAttribute("class"));
+        // Highlighting lines under a dragged station sets their opacity; it is not part of the map
+        copy.querySelectorAll('polyline[stroke-opacity]').forEach(el => el.removeAttribute("stroke-opacity"));
         copy.querySelectorAll(".stationButton").forEach(button => {
             if (/stroke:\s*red/.test(button.getAttribute("style") || "")) {
                 button.setAttribute("style", "stroke: transparent");
@@ -2375,6 +2412,8 @@ export default class metromap {
             // toJSON writes "externalUniqueId"; the "...ID" spelling is what this
             // line used to read, kept in case a hand-made JSON relies on it
             this.externalUniqueID = jsonData.externalUniqueId || jsonData.externalUniqueID || "";
+            // Another spelling left by the canvas underneath would win after an undo
+            ["externalUniqueID", "externaluniqueid"].forEach(name => this.svgMap.removeAttribute(name));
             this.svgMap.setAttribute("externalUniqueId", this.externalUniqueID);
 
             // Set the map academy
@@ -2437,6 +2476,9 @@ export default class metromap {
                         typeof metrolineData.targetGroup === "string" ? metrolineData.targetGroup : "Doelgroep"
                     );
                 });
+                // addLineLayer() indexed the lines while they had no segments yet; without this
+                // updateAllStationMetrolineIds() finds no lines for a connection station.
+                this.updateSpatialIndex('rebuild');
             }
 
             // Import stations
@@ -2470,6 +2512,14 @@ export default class metromap {
 
                     const newStation = new metromapStation(this, stationLineLayer, null, stationData);
                     this.stations.push(newStation);
+
+                    // A connection station keeps every line it was saved with
+                    if (newStation.getShape() === "connection" && metroline.getId() === requestedLineId) {
+                        new Set(stationData.metroLines.slice(1)).forEach(id => {
+                            const line = typeof id === "string" && id !== "" ? this.getMetrolineWithId(id) : null;
+                            if (line && line !== metroline) newStation.addMetroline(line);
+                        });
+                    }
 
                     this.restoreStationFormatting(newStation, stationData);
                 });

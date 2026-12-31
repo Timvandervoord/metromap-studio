@@ -37,7 +37,8 @@ npm run dev            # http://localhost:3000
 ```
 
 Outside production no mail is sent: login codes appear in the terminal. `npm run verify` runs the type checks and all
-tests; it must pass before a pull request. Background on the code, with the pitfalls per area, is in `.claude/rules/` and
+tests; it must pass before a pull request. After a change to the editor, so must `npm run verify:browser` (first run
+`npx playwright install chromium` once). Background on the code, with the pitfalls per area, is in `.claude/rules/` and
 [CLAUDE_frontend.md](CLAUDE_frontend.md).
 
 ## Security
@@ -50,3 +51,5 @@ Copyright (C) 2024-2026 Tim van der Voord. Licensed under the [GNU Affero Genera
 You may use, change and redistribute it, also commercially. If you distribute a changed version or let others use it over
 a network, you must offer them its source code under the same license. Third-party components keep their own licenses, see
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+The name and the mark of Mind the Skills Gap are not covered by this license: leave them out of your own version
+(`src/views/partials/brand-mark.ejs`, `public/favicon.svg`).

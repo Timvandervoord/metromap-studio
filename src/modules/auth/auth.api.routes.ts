@@ -39,19 +39,19 @@ export const authApiRoutes = Router({ mergeParams: true });
 /**
  * POST /api/auth/login — Request an OTP code via email.
  * @param req.body.email - The user's email address
- * @returns {{ success: true }} on success, or {{ error: string }} on failure
+ * @returns {{ success: true }} on success, or {{ error, code, params? }} on failure; the editor translates `code`
  */
 authApiRoutes.post('/login', async (req: Request, res: Response) => {
   const result = emailSchema.safeParse(req.body);
   if (!result.success) {
-    res.status(400).json({ error: result.error.issues[0].message });
+    res.status(400).json({ error: result.error.issues[0].message, code: 'invalid_email' });
     return;
   }
 
   // Verify Turnstile CAPTCHA (skip if not configured)
   const turnstileToken = (req.body as Record<string, string>)['cf-turnstile-response'] || '';
   if (!await verifyTurnstileToken(turnstileToken, req.ip)) {
-    res.status(403).json({ error: 'CAPTCHA verification failed. Please try again.' });
+    res.status(403).json({ error: 'CAPTCHA verification failed. Please try again.', code: 'captcha' });
     return;
   }
 
@@ -60,7 +60,11 @@ authApiRoutes.post('/login', async (req: Request, res: Response) => {
   const orgId = res.locals.organization!.id;
   const refusedLogin = await AuthService.loginRestriction(result.data.email, orgId, res.locals.orgConfig);
   if (refusedLogin) {
-    res.status(403).json({ error: AuthService.loginRestrictionMessage(refusedLogin) });
+    res.status(403).json({
+      error: AuthService.loginRestrictionMessage(refusedLogin),
+      code: 'email_domain',
+      params: { domains: refusedLogin.join(', ') },
+    });
     return;
   }
 
@@ -69,6 +73,8 @@ authApiRoutes.post('/login', async (req: Request, res: Response) => {
   if (!rateCheck.allowed) {
     res.status(429).json({
       error: `Too many login attempts for this email. Try again in ${rateCheck.retryAfterSeconds} seconds.`,
+      code: 'too_many_attempts',
+      params: { minutes: Math.ceil((rateCheck.retryAfterSeconds ?? 60) / 60) },
     });
     return;
   }
@@ -78,6 +84,8 @@ authApiRoutes.post('/login', async (req: Request, res: Response) => {
   if (!ipCheck.allowed) {
     res.status(429).json({
       error: `Too many login codes requested from this network. Try again in ${ipCheck.retryAfterSeconds} seconds.`,
+      code: 'too_many_attempts',
+      params: { minutes: Math.ceil((ipCheck.retryAfterSeconds ?? 60) / 60) },
     });
     return;
   }
@@ -87,7 +95,7 @@ authApiRoutes.post('/login', async (req: Request, res: Response) => {
     res.json({ success: true });
   } catch (err) {
     console.error('API OTP request failed:', err);
-    res.status(500).json({ error: 'Failed to send login code. Please try again.' });
+    res.status(500).json({ error: 'Failed to send login code. Please try again.', code: 'send_code' });
   }
 });
 
@@ -100,7 +108,7 @@ authApiRoutes.post('/login', async (req: Request, res: Response) => {
 authApiRoutes.post('/verify', async (req: Request, res: Response) => {
   const result = otpSchema.safeParse(req.body);
   if (!result.success) {
-    res.status(400).json({ error: result.error.issues[0].message });
+    res.status(400).json({ error: result.error.issues[0].message, code: 'invalid_code' });
     return;
   }
 
@@ -109,6 +117,8 @@ authApiRoutes.post('/verify', async (req: Request, res: Response) => {
   if (!verifyRateCheck.allowed) {
     res.status(429).json({
       error: `Too many verification attempts. Try again in ${verifyRateCheck.retryAfterSeconds} seconds.`,
+      code: 'too_many_attempts',
+      params: { minutes: Math.ceil((verifyRateCheck.retryAfterSeconds ?? 60) / 60) },
     });
     return;
   }
@@ -117,13 +127,17 @@ authApiRoutes.post('/verify', async (req: Request, res: Response) => {
   const orgId = res.locals.organization!.id;
   const refusedLogin = await AuthService.loginRestriction(result.data.email, orgId, res.locals.orgConfig);
   if (refusedLogin) {
-    res.status(403).json({ error: AuthService.loginRestrictionMessage(refusedLogin) });
+    res.status(403).json({
+      error: AuthService.loginRestrictionMessage(refusedLogin),
+      code: 'email_domain',
+      params: { domains: refusedLogin.join(', ') },
+    });
     return;
   }
 
   const user = await AuthService.verifyOtp(result.data.email, result.data.code, orgId);
   if (!user) {
-    res.status(401).json({ error: 'Invalid or expired code. Please try again.' });
+    res.status(401).json({ error: 'Invalid or expired code. Please try again.', code: 'invalid_code' });
     return;
   }
 

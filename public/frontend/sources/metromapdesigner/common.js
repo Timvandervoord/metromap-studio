@@ -9,8 +9,8 @@
  * @module common
  */
 
-import * as config from './config.js?v=1.2.33';
-import { TextFormatPopover } from '../interfacemodules/textformat.js?v=1.2.33';
+import * as config from './config.js?v=1.2.35';
+import { TextFormatPopover } from '../interfacemodules/textformat.js?v=1.2.35';
 
 //############################################################################################
 // ## COMMON HELPER FUNCTIONS
@@ -543,32 +543,6 @@ export function parseTransform(transformStr) {
   }
 
   /**
-   * Converts a screen rectangle (`getBoundingClientRect()`) to the SVG's own
-   * coordinate space. Zoom is a CSS `scale()` on the canvas container, so screen
-   * pixels and SVG units only coincide at 100%. Uses the SVG's screen CTM (the same
-   * source `getMousePos` relies on), which covers every CSS transform above it.
-   *
-   * @param {{x: number, y: number, width: number, height: number}} rect - Element rectangle in screen pixels.
-   * @param {{a: number, d: number, e: number, f: number}|null} screenCtm - `svg.getScreenCTM()`.
-   * @param {{x: number, y: number}} svgRect - The SVG's own `getBoundingClientRect()`, used
-   *   as an unscaled fallback when no CTM is available.
-   * @returns {{x: number, y: number, width: number, height: number}} The rectangle in SVG units.
-   */
-  export function clientRectToSvgUnits(rect, screenCtm, svgRect) {
-    const usable = screenCtm && screenCtm.a > 0 && screenCtm.d > 0;
-    const scaleX = usable ? screenCtm.a : 1;
-    const scaleY = usable ? screenCtm.d : 1;
-    const originX = usable ? screenCtm.e : svgRect.x;
-    const originY = usable ? screenCtm.f : svgRect.y;
-    return {
-      x: (rect.x - originX) / scaleX,
-      y: (rect.y - originY) / scaleY,
-      width: rect.width / scaleX,
-      height: rect.height / scaleY,
-    };
-  }
-
-  /**
    * Retrieves the pointer position relative to an SVG element.
    *
    * Works with PointerEvent and MouseEvent (clientX/clientY) and falls back to
@@ -995,6 +969,21 @@ export function parseTransform(transformStr) {
    * - Ensures robust floating-point comparison with the `tolerance`.
    */
   export function isPointOnLineSegment(x1, y1, x2, y2, px, py, tolerance) {
+    return distanceToLineSegment(x1, y1, x2, y2, px, py) < tolerance;
+  }
+
+  /**
+   * The distance from a point to the nearest point of a line segment.
+   *
+   * @param {number} x1 - X of the first endpoint.
+   * @param {number} y1 - Y of the first endpoint.
+   * @param {number} x2 - X of the second endpoint.
+   * @param {number} y2 - Y of the second endpoint.
+   * @param {number} px - X of the point.
+   * @param {number} py - Y of the point.
+   * @returns {number} The distance.
+   */
+  export function distanceToLineSegment(x1, y1, x2, y2, px, py) {
     const A = x1 - x2; // Horizontal difference of the line segment
     const B = y1 - y2; // Vertical difference of the line segment
     const C = px - x2; // Horizontal difference of the point to one endpoint
@@ -1029,10 +1018,19 @@ export function parseTransform(transformStr) {
     // Calculate the distance from the point to the closest point
     const dx = px - xx;
     const dy = py - yy;
-    const distance = Math.sqrt(dx * dx + dy * dy);
+    return Math.sqrt(dx * dx + dy * dy);
+  }
 
-    // Return true if the distance is within the tolerance
-    return distance < tolerance;
+  /**
+   * Reads the external id of an element. After an undo the map is parsed as HTML, which makes attribute names lowercase.
+   *
+   * @param {SVGElement} element - The map, a line group or a station group.
+   * @returns {string|null} The id, or null when the element has none.
+   */
+  export function readExternalId(element) {
+    return element.getAttribute("externalUniqueID")
+      ?? element.getAttribute("externalUniqueId")
+      ?? element.getAttribute("externaluniqueid");
   }
 
   /**

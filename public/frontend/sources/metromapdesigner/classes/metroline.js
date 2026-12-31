@@ -3,8 +3,8 @@
  * Manages the SVG polyline segments that form the line, including drawing,
  * dragging, color changes, and JSON serialization/deserialization.
  */
-import * as helpers from '../common.js?v=1.2.33';
-import * as config from '../config.js?v=1.2.33';
+import * as helpers from '../common.js?v=1.2.35';
+import * as config from '../config.js?v=1.2.35';
 export default class metromapMetroline {
     // Reference to metromap
     metromap;
@@ -40,6 +40,7 @@ export default class metromapMetroline {
 
         // Get id
         this.metrolineID = this.metrolineGroup.getAttribute('id');
+        this.externalUniqueID = helpers.readExternalId(this.metrolineGroup) ?? "";
 
         // Determine color (normalize to rgb — SVG stroke or org config can be hex)
         if(this.polylines.length > 0) {

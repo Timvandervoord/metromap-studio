@@ -1,0 +1,390 @@
+/* Mind the Skills Gap design system for the whole application: tokens, fonts, Bootstrap mapping and shared parts.
+   Loaded last on every page. Never styles the map itself: see #canvas-container at the end. */
+
+@font-face { font-family: 'Familjen Grotesk'; font-weight: 400; font-display: swap; src: url('/fonts/familjen-grotesk-latin-ext-400.woff2') format('woff2'); unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0; }
+@font-face { font-family: 'Familjen Grotesk'; font-weight: 500; font-display: swap; src: url('/fonts/familjen-grotesk-latin-ext-500.woff2') format('woff2'); unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0; }
+@font-face { font-family: 'Familjen Grotesk'; font-weight: 700; font-display: swap; src: url('/fonts/familjen-grotesk-latin-ext-700.woff2') format('woff2'); unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0; }
+@font-face { font-family: 'Familjen Grotesk'; font-weight: 400; font-display: swap; src: url('/fonts/familjen-grotesk-latin-400.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Familjen Grotesk'; font-weight: 500; font-display: swap; src: url('/fonts/familjen-grotesk-latin-500.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Familjen Grotesk'; font-weight: 700; font-display: swap; src: url('/fonts/familjen-grotesk-latin-700.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+/* ============================================================
+   TOKENS
+   ============================================================ */
+:root,
+[data-bs-theme=light] {
+  --font-app: 'Familjen Grotesk', Arial, sans-serif;
+
+  --paper: #fff;
+  --platform: #f1f5f9;
+  --ink: #102a4f;
+  --ink-muted: #4f627d;
+  /* Orange: on a button only while it is pointed at. Text on it is ink, never white. */
+  --work: #ff6a13;
+  /* Light blue: chosen or done. Text on it is ink, never white. */
+  --chosen: #a8d5f2;
+  --track: #dbe4ed;
+  --field-border: #66798f;
+  --error: #b3261e;
+  --focus: #1c68cf;
+
+  /* One line is a pill, several lines a block, a large surface an area */
+  --radius-pill: 999px;
+  --radius-block: 28px;
+  --radius-area: 40px;
+  /* Replaces every shadow: what lies on top of something else gets this edge */
+  --border-on-top: 1px solid var(--ink);
+  --control-size: 44px;
+  --chevron: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 12'%3e%3cpath fill='none' stroke='%23102a4f' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' d='m2 2 7 7 7-7'/%3e%3c/svg%3e");
+
+  /* Bootstrap */
+  --bs-body-font-family: var(--font-app);
+  --bs-body-font-size: 1rem;
+  --bs-body-color: var(--ink);
+  --bs-body-color-rgb: 16, 42, 79;
+  --bs-body-bg: var(--platform);
+  --bs-emphasis-color: var(--ink);
+  --bs-secondary-color: var(--ink-muted);
+  --bs-tertiary-bg: var(--platform);
+  --bs-heading-color: var(--ink);
+  --bs-border-color: var(--track);
+  --bs-border-color-translucent: var(--track);
+  --bs-primary: var(--ink);
+  --bs-primary-rgb: 16, 42, 79;
+  --bs-dark: var(--ink);
+  --bs-dark-rgb: 16, 42, 79;
+  --bs-secondary-rgb: 79, 98, 125;
+  --bs-light: var(--platform);
+  --bs-light-rgb: 241, 245, 249;
+  --bs-danger: var(--error);
+  --bs-danger-rgb: 179, 38, 30;
+  --bs-link-color: var(--ink);
+  --bs-link-color-rgb: 16, 42, 79;
+  --bs-link-hover-color: var(--ink);
+  --bs-link-hover-color-rgb: 16, 42, 79;
+  --bs-focus-ring-width: 0;
+}
+
+@media (max-width: 767.98px) {
+  :root,
+  [data-bs-theme=light] {
+    --radius-area: 28px;
+  }
+}
+
+/* ============================================================
+   TEXT
+   ============================================================ */
+body {
+  color: var(--ink);
+  background-color: var(--platform);
+  font-family: var(--font-app);
+  /* The legacy Bootstrap theme makes text thinner on a Mac than in the other tools */
+  -webkit-font-smoothing: auto;
+}
+
+h1, h2, h3, h4, h5, h6,
+.h1, .h2, .h3, .h4, .h5, .h6 {
+  color: var(--ink);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+h1, .h1 { font-size: 2.5rem; letter-spacing: -0.03em; }
+h2, .h2 { font-size: 2rem; letter-spacing: -0.03em; }
+h3, .h3 { font-size: 1.625rem; }
+h4, .h4, h5, .h5 { font-size: 1.25rem; }
+h6, .h6 { font-size: 1rem; }
+
+/* Nothing on a screen is smaller than 16px */
+small, .small { font-size: 1rem; }
+.text-muted { color: var(--ink-muted) !important; }
+.fw-semibold { font-weight: 700 !important; }
+a { text-underline-offset: 4px; }
+hr { color: var(--track); opacity: 1; }
+code { color: var(--ink-muted); font-size: 1rem; }
+
+:focus-visible:not(.modal, #canvas-container *) {
+  outline: 3px solid var(--focus) !important;
+  outline-offset: 3px;
+  box-shadow: none;
+}
+
+/* ============================================================
+   BUTTONS
+   ============================================================ */
+.btn {
+  --bs-btn-font-family: var(--font-app);
+  --bs-btn-font-size: 1rem;
+  --bs-btn-font-weight: 700;
+  --bs-btn-line-height: 1.2;
+  --bs-btn-padding-x: 1.25rem;
+  --bs-btn-padding-y: 0.375rem;
+  --bs-btn-border-radius: var(--radius-pill);
+  --bs-btn-box-shadow: none;
+  --bs-btn-color: var(--ink);
+  --bs-btn-hover-color: var(--ink);
+  --bs-btn-active-color: var(--ink);
+  --bs-btn-disabled-color: var(--ink);
+  --bs-btn-disabled-opacity: 0.5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--control-size);
+  min-height: var(--control-size);
+}
+.btn-sm { --bs-btn-padding-x: 1rem; }
+
+/* What you came to do: at most one per block */
+.btn-primary {
+  --bs-btn-color: var(--paper);
+  --bs-btn-bg: var(--ink);
+  --bs-btn-border-color: var(--ink);
+  --bs-btn-hover-color: var(--ink);
+  --bs-btn-hover-bg: var(--work);
+  --bs-btn-hover-border-color: var(--work);
+  --bs-btn-active-color: var(--ink);
+  --bs-btn-active-bg: var(--work);
+  --bs-btn-active-border-color: var(--work);
+  --bs-btn-disabled-color: var(--paper);
+  --bs-btn-disabled-bg: var(--ink);
+  --bs-btn-disabled-border-color: var(--ink);
+}
+.btn-secondary,
+.btn-outline-primary,
+.btn-outline-secondary,
+.btn-outline-danger {
+  --bs-btn-color: var(--ink);
+  --bs-btn-bg: var(--paper);
+  --bs-btn-border-color: var(--field-border);
+  --bs-btn-hover-color: var(--ink);
+  --bs-btn-hover-bg: var(--platform);
+  --bs-btn-hover-border-color: var(--ink);
+  --bs-btn-active-color: var(--ink);
+  --bs-btn-active-bg: var(--chosen);
+  --bs-btn-active-border-color: var(--ink);
+  --bs-btn-disabled-color: var(--ink);
+  --bs-btn-disabled-bg: var(--paper);
+  --bs-btn-disabled-border-color: var(--field-border);
+}
+.btn-link { --bs-btn-font-weight: 700; text-underline-offset: 5px; }
+.btn-close {
+  width: var(--control-size);
+  height: var(--control-size);
+  padding: 0;
+  background-size: 1rem;
+  border-radius: var(--radius-pill);
+  opacity: 1;
+}
+.btn-close:focus { box-shadow: none; opacity: 1; }
+.btn-close:hover { background-color: var(--platform); }
+
+/* What is chosen is light blue. A line below it, because the colour alone hardly stands out on white. */
+:is(.tool-btn:is(.toolSelected, .active, .tool-active), .text-format-toggle.active, .hamburger-lang-btn.active, .app-bar .nav-link.active)::after {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  display: block;
+  width: 1rem;
+  border-bottom: 2px solid currentcolor;
+  border-radius: var(--radius-pill);
+  transform: translateX(-50%);
+  content: '';
+}
+
+/* ============================================================
+   FIELDS
+   ============================================================ */
+.form-label { font-weight: 700; margin-bottom: 0.25rem; }
+.form-text { color: var(--ink-muted); font-size: 1rem; }
+
+.form-control,
+.form-select {
+  min-height: var(--control-size);
+  padding: 0.375rem 1rem;
+  color: var(--ink);
+  background-color: var(--paper);
+  font-size: 1rem;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-pill);
+}
+.form-control-sm, .form-control-lg, .form-select-sm { min-height: var(--control-size); font-size: 1rem; padding: 0.375rem 1rem; border-radius: var(--radius-pill); }
+textarea.form-control { padding-block: 0.625rem; border-radius: var(--radius-block); }
+.form-control::placeholder { color: var(--ink-muted); opacity: 1; }
+.form-control:hover, .form-select:hover { border-color: var(--ink); }
+.form-control:focus, .form-select:focus { color: var(--ink); background-color: var(--paper); border-color: var(--ink); box-shadow: none; }
+.form-control:disabled, .form-select:disabled { color: var(--ink-muted); background-color: var(--platform); border-style: dashed; opacity: 1; }
+.form-control[aria-invalid=true], .form-control.is-invalid { border: 3px solid var(--error); padding-inline: calc(1rem - 2px); }
+.form-control-color { padding: 0.375rem; }
+.form-control-color::-webkit-color-swatch { border: 0; border-radius: var(--radius-pill); }
+.form-control-color::-moz-color-swatch { border: 0; border-radius: var(--radius-pill); }
+.form-select, .form-select-sm {
+  --bs-form-select-bg-img: var(--chevron);
+  padding-right: 2.25rem;
+  background-position: right 0.875rem center;
+  background-size: 0.75rem;
+  text-overflow: ellipsis;
+}
+.form-check-input { width: 1.375rem; height: 1.375rem; margin-top: 0.0625rem; border: 2px solid var(--field-border); }
+.form-check-input:checked { background-color: var(--ink); border-color: var(--ink); }
+.form-check { padding-left: 2rem; }
+.form-check .form-check-input { margin-left: -2rem; }
+.input-group { gap: 0.5rem; }
+.input-group > * { border-radius: var(--radius-pill) !important; margin-left: 0 !important; }
+
+/* A login code: the digits line up and stand apart */
+.code-input { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 0.4em; text-indent: 0.4em; }
+
+/* ============================================================
+   SURFACES: dialogs, menus, cards, tooltips
+   ============================================================ */
+.modal {
+  --bs-modal-bg: var(--paper);
+  --bs-modal-color: var(--ink);
+  --bs-modal-border-color: var(--ink);
+  --bs-modal-border-width: 1px;
+  --bs-modal-border-radius: var(--radius-area);
+  --bs-modal-inner-border-radius: calc(var(--radius-area) - 1px);
+  --bs-modal-box-shadow: none;
+  --bs-modal-padding: 1.5rem;
+  --bs-modal-header-padding: 1rem 1rem 0 1.5rem;
+  --bs-modal-header-border-width: 0;
+  --bs-modal-footer-border-width: 0;
+  --bs-modal-footer-gap: 0.5rem;
+  --bs-modal-title-line-height: 1.2;
+}
+.modal-content { overflow: hidden; }
+.modal-header { --bs-modal-header-padding-y: 0; }
+.modal-title, .modal-body h6.h4 { font-size: 1.25rem; line-height: 1.3; }
+.modal-body { padding-top: 1rem; }
+/* The main button comes first */
+.modal-footer { justify-content: flex-start; padding: 0 1.25rem 1.25rem; }
+.modal-backdrop { --bs-backdrop-bg: var(--ink); --bs-backdrop-opacity: 0.45; }
+@media (max-width: 767.98px) {
+  .modal { --bs-modal-padding: 1rem; --bs-modal-header-padding: 0.5rem 0.5rem 0 1rem; }
+  .modal-footer { flex-direction: column; align-items: stretch; padding: 0 0.75rem 0.75rem; }
+}
+
+.dropdown-menu {
+  --bs-dropdown-font-size: 1rem;
+  --bs-dropdown-bg: var(--paper);
+  --bs-dropdown-color: var(--ink);
+  --bs-dropdown-border-color: var(--ink);
+  --bs-dropdown-border-radius: var(--radius-block);
+  --bs-dropdown-padding-x: 0.5rem;
+  --bs-dropdown-padding-y: 0.5rem;
+  --bs-dropdown-box-shadow: none;
+}
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: var(--control-size);
+  padding: 0.375rem 0.75rem;
+  color: var(--ink);
+  font-weight: 700;
+  border-radius: var(--radius-pill);
+}
+.dropdown-item > .bi { margin: 0 !important; font-size: 1.25rem; line-height: 1; }
+.dropdown-item:hover, .dropdown-item:focus { color: var(--ink); background-color: var(--platform); }
+.dropdown-item:active, .dropdown-item.active { color: var(--ink); background-color: var(--chosen); }
+
+.card { --bs-card-border-color: var(--track); --bs-card-border-radius: var(--radius-block); --bs-card-inner-border-radius: calc(var(--radius-block) - 1px); --bs-card-bg: var(--paper); --bs-card-color: var(--ink); overflow: hidden; }
+.shadow, .shadow-sm, .shadow-lg { box-shadow: none !important; }
+
+.tooltip { --bs-tooltip-bg: var(--ink); --bs-tooltip-color: var(--paper); --bs-tooltip-opacity: 1; --bs-tooltip-font-size: 1rem; --bs-tooltip-padding-x: 1rem; --bs-tooltip-padding-y: 0.375rem; --bs-tooltip-border-radius: 1.25rem; font-family: var(--font-app); }
+.custom-tooltip { --bs-tooltip-bg: var(--ink) !important; }
+
+.accordion {
+  --bs-accordion-color: var(--ink);
+  --bs-accordion-bg: var(--paper);
+  --bs-accordion-border-color: var(--track);
+  --bs-accordion-border-radius: var(--radius-block);
+  --bs-accordion-inner-border-radius: calc(var(--radius-block) - 1px);
+  --bs-accordion-btn-color: var(--ink);
+  --bs-accordion-btn-padding-x: 1.5rem;
+  --bs-accordion-body-padding-x: 1.5rem;
+  --bs-accordion-body-padding-y: 1.5rem;
+  --bs-accordion-active-color: var(--ink);
+  --bs-accordion-active-bg: var(--platform);
+  --bs-accordion-btn-icon: var(--chevron);
+  --bs-accordion-btn-active-icon: var(--chevron);
+  --bs-accordion-btn-icon-width: 1rem;
+}
+.accordion-button { font-weight: 700; }
+.accordion-button:not(.collapsed) { box-shadow: none; }
+.accordion-button:focus-visible { outline-offset: -3px !important; }
+
+/* ============================================================
+   MESSAGES: an error has a thick red edge, done is light blue, the rest is calm
+   ============================================================ */
+.alert { --bs-alert-padding-x: 1.5rem; --bs-alert-padding-y: 0.75rem; --bs-alert-border-radius: var(--radius-block); --bs-alert-color: var(--ink); --bs-alert-bg: var(--platform); --bs-alert-border-color: transparent; --bs-alert-link-color: var(--ink); }
+.alert-success { --bs-alert-bg: var(--chosen); }
+.alert-danger { --bs-alert-bg: var(--paper); --bs-alert-border: 3px solid var(--error); --bs-alert-color: var(--error); font-weight: 500; }
+.alert-dismissible .btn-close { top: 50%; right: 0.375rem; padding: 0; transform: translateY(-50%); }
+
+.toastify.mm-toast,
+.mm-fallback-toast {
+  width: fit-content;
+  max-width: min(36rem, calc(100vw - 2rem));
+  padding: 0.75rem 1.5rem;
+  color: var(--ink);
+  background: var(--paper);
+  font: 500 1rem/1.4 var(--font-app);
+  border: var(--border-on-top);
+  border-radius: var(--radius-block);
+  box-shadow: none;
+}
+.mm-fallback-toast { position: fixed; top: 16px; left: 50%; z-index: 2147483647; transform: translateX(-50%); }
+.toastify.mm-toast-success, .mm-fallback-toast.mm-toast-success { background: var(--chosen); }
+.toastify.mm-toast-error, .mm-fallback-toast.mm-toast-error { padding: calc(0.75rem - 2px) calc(1.5rem - 2px); border: 3px solid var(--error); }
+
+.badge { --bs-badge-font-size: 1rem; --bs-badge-font-weight: 700; --bs-badge-padding-x: 0.75rem; --bs-badge-padding-y: 0.3125rem; --bs-badge-border-radius: var(--radius-pill); }
+.badge.bg-secondary { color: var(--ink); background-color: var(--track) !important; }
+.badge.bg-success { color: var(--ink); background-color: var(--chosen) !important; }
+
+/* ============================================================
+   TABLES: every row is a pill
+   ============================================================ */
+.table { --bs-table-color: var(--ink); --bs-table-bg: transparent; --bs-table-hover-color: var(--ink); --bs-table-hover-bg: transparent; border-collapse: separate; border-spacing: 0 4px; }
+.table > :not(caption) > * > * { padding: 0.25rem 0.875rem; border-bottom: 0; box-shadow: none; }
+.table > thead > tr > * { color: var(--ink-muted); background: none; font-weight: 500; }
+.table > tbody > tr > * { height: 56px; background-color: var(--paper); }
+.table > * > tr > :first-child { padding-left: 1.75rem; }
+.table > * > tr > :last-child { padding-right: 0.5rem; }
+.table > tbody > tr > :first-child { border-radius: var(--radius-block) 0 0 var(--radius-block); }
+.table > tbody > tr > :last-child { border-radius: 0 var(--radius-block) var(--radius-block) 0; }
+.table > tbody > tr > :only-child { border-radius: var(--radius-block); }
+
+/* ============================================================
+   BRAND BAR
+   ============================================================ */
+.brand-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.25rem;
+  padding: 0.25rem 1rem;
+  color: var(--paper);
+  background-color: var(--ink);
+  line-height: 1.2;
+  border-radius: var(--radius-pill);
+}
+/* Below 24px the stations of the mark blur */
+.brand-mark { flex: none; width: auto; height: 1.5rem; aspect-ratio: 136 / 80; }
+
+/* ============================================================
+   THE MAP IS NOT PART OF THE APPLICATION STYLE
+   Text on the map without its own font or colour inherits from here, so existing maps look the same.
+   ============================================================ */
+#canvas-container {
+  --bs-link-color-rgb: 39, 128, 227;
+  --bs-link-hover-color-rgb: 31, 102, 182;
+  color: #373a3c;
+  font-family: 'Barlow', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { transition-duration: 0s !important; animation-duration: 0s !important; }
+}

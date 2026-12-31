@@ -4,10 +4,10 @@
  * link, type, shape, size, and orientation. Hooks into map selection events.
  */
 
-import * as ui from './uifunctions.js?v=1.2.33';
-import * as config from '../metromapdesigner/config.js?v=1.2.33';
-import { getTextFormatting, getTextFormattingFromAttributes, applyTextFormatting, loadGoogleFont } from './textformat.js?v=1.2.33';
-import { openColorPicker, convertToRgb } from '../metromapdesigner/common.js?v=1.2.33';
+import * as ui from './uifunctions.js?v=1.2.35';
+import * as config from '../metromapdesigner/config.js?v=1.2.35';
+import { getTextFormatting, getTextFormattingFromAttributes, applyTextFormatting, loadGoogleFont } from './textformat.js?v=1.2.35';
+import { openColorPicker, convertToRgb } from '../metromapdesigner/common.js?v=1.2.35';
 
 let stationEditor = document.getElementById("stationEditor");
 

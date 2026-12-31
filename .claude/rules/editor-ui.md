@@ -16,6 +16,25 @@ paths:
 - Values in client-built HTML, attributes included: `escapeHtml()` from `map-orchestrator.ts`.
 - Inline `<script>` needs `nonce="<%= cspNonce %>"`.
 
+## Style (Mind the Skills Gap)
+
+- Colours, radii, fonts and Bootstrap parts come from `public/css/design-system.css`, loaded after Bootstrap on every page.
+  `editor.css` and `app.css` only do layout: use the tokens, no own colours, shadows or text below 16px.
+- The map is not part of that style. `#canvas-container` pins the font, text and link colour that map text inherits;
+  `#canvas` gets an outline instead of a border, because a border shifts the map. Pinned by `app-style.spec.ts`.
+- `bootstrap.min.css` sets `font-smoothing: antialiased`: thinner text on a Mac. The application resets it, the map keeps it.
+- Toast classes get their colours and position there too, so a standalone host page (`loadInterface()`) has to load that file.
+- Model for details the design system leaves open: SkillsMap Studio (same islands, dock, menus and dialogs).
+- The brand bar and mark appear only without an organization or for the default one. Other organizations get one line of text.
+
+## Messages and dialogs
+
+- API errors carry English `error` plus `code` and `params`; the editor shows `i18n_error_<code>` (`apiErrorText()`), which says what to do. A new
+  error needs a code and a text in all five locale files.
+- A dialog that can open on top of another one goes through `showDialog()`: the lower dialog takes the focus back while
+  the new one opens, and Escape then closes the wrong one.
+- `t()` returns unescaped text: set it with `textContent`, never as HTML.
+
 ## UI Architecture
 
 - `editor.ejs` is the single view for all map routes (`/maps/new`, `/maps/:id/edit`, `/maps/shared/:code`).
@@ -85,3 +104,6 @@ paths:
 - `npm run bump` raises the patch version everywhere and sets the date-based `appVersion` in `config.js` (shown in the
   hamburger menu). Run it once before a push that touches CSS/JS. `npm run verify` fails on mixed versions: two
   versions of one ES module load as two separate module instances.
+
+`scripts/browser-core-flow.js` is the fixed browser regression (Playwright MCP). It depends on element ids in the editor;
+when an id or the welcome window changes, update the script in the same change.
